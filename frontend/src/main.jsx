@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AppProvider, useApp } from './lib/store'
+import ErrorBoundary from './components/ErrorBoundary'
 import Layout from './components/Layout'
 import AdminLayout from './components/AdminLayout'
 import Home from './pages/Home'
@@ -73,6 +74,7 @@ createRoot(document.getElementById('root')).render(
     <QueryClientProvider client={qc}>
       <AppProvider>
         <BrowserRouter>
+          <ErrorBoundary>
           <Suspense fallback={<div className="container pad"><div className="skeleton" /></div>}>
             <Routes>
               <Route path="/" element={<Gate />} />
@@ -108,6 +110,7 @@ createRoot(document.getElementById('root')).render(
               </Route>
             </Routes>
           </Suspense>
+          </ErrorBoundary>
         </BrowserRouter>
       </AppProvider>
     </QueryClientProvider>

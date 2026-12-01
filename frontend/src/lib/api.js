@@ -111,7 +111,11 @@ export async function call(path, body, method) {
   try {
     r = await fetch(`${import.meta.env.VITE_API_URL || ''}/api${path}`, { method: method || (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined })
   } catch { throw new Error('Cannot reach the server. Is the backend running on port 8000?') }
-  const data = await r.json().catch(() => ({}))
+  const isJson = (r.headers.get('content-type') || '').includes('json')
+  const data = isJson ? await r.json().catch(() => ({})) : {}
   if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : data.detail?.[0]?.msg || 'Something went wrong')
+  // A successful reply that is not JSON (e.g. a host serving index.html for /api) is an error, not data;
+  // only an empty 204 is fine. Throwing lets remote() fall back to the bundled sample data.
+  if (!isJson && r.status !== 204) throw new Error('The server sent an unexpected response.')
   return data
 }
