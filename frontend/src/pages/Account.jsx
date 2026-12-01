@@ -1,14 +1,18 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, call, inr } from '../lib/api'
 import { products } from '../data/mock'
 import { useApp } from '../lib/store'
 import { languages } from '../lib/i18n'
 import { Avatar, Empty, Field, ProductCard } from '../components/ui'
+import FeedbackModal, { useFeedback } from '../components/FeedbackModal'
 import Icon from '../components/Icon'
 
-const STATUS = { delivered: 'badge', shipped: 'badge warn', placed: 'badge warn' }
+const STATUS = { delivered: 'badge', shipped: 'badge warn', confirmed: 'badge warn', placed: 'badge warn', cancelled: 'badge red' }
+const RENTAL_LABEL = { requested: 'Requested', confirmed: 'Confirmed', active: 'On rent', returned: 'Returned', cancelled: 'Cancelled' }
+const RENTAL_BADGE = { requested: 'badge warn', confirmed: 'badge', active: 'badge', returned: 'badge', cancelled: 'badge red' }
+const STATUS_LABEL = { placed: 'Placed', confirmed: 'Confirmed', shipped: 'On the way', delivered: 'Delivered', cancelled: 'Cancelled' }
 const NOTIFY = [['orders', 'Order updates', 'Shipping and delivery alerts'], ['offers', 'Offers and deals', 'Seasonal discounts and coupons'], ['advice', 'Crop advice', 'Seasonal tips for your crops']]
 const DEFAULT_PREFS = { orders: true, offers: true, advice: false }
 
@@ -97,12 +101,16 @@ function Settings() {
 
 export default function Account() {
   const { user, logout, wish, cartCount, toast } = useApp()
+  const nav = useNavigate()
+  const fb = useFeedback()
+  const [rate, setRate] = useState(null) // order being rated
   const [sp, setSp] = useSearchParams()
   const tab = sp.get('tab') || 'orders'
   const { data: orders = [] } = useQuery({ queryKey: ['orders'], queryFn: api.orders })
+  const { data: bookings = [] } = useQuery({ queryKey: ['my-rentals'], queryFn: () => call('/rental-bookings'), enabled: tab === 'rentals' })
   if (!user) return <div className="container"><Empty icon="lock" title="Please log in"><Link className="btn" style={{ marginTop: 16 }} to="/login">Login</Link></Empty></div>
   const placed = sp.get('placed')
-  const tabs = [['orders', 'Orders', 'box'], ['wishlist', 'Wishlist', 'heart'], ['addresses', 'Addresses', 'pin'], ['notifications', 'Notifications', 'bell'], ['settings', 'Settings', 'user']]
+  const tabs = [['orders', 'Orders', 'box'], ['wishlist', 'Wishlist', 'heart'], ['rentals', 'Rentals', 'tractor'], ['addresses', 'Addresses', 'pin'], ['notifications', 'Notifications', 'bell'], ['settings', 'Settings', 'user']]
   const spent = orders.reduce((s, o) => s + o.total, 0)
   const addresses = [...new Map(orders.filter((o) => o.address?.line1 || o.address?.district).map((o) => [JSON.stringify(o.address), o.address])).values()]
   return (
@@ -129,12 +137,27 @@ export default function Account() {
           {tab === 'orders' && (orders.length ? (
             <div className="ord-list">{orders.map((o) => (
               <article className="card pad ord" key={o.number}>
-                <div className="ord-top"><div><b>{o.number}</b><small>{o.date}</small></div><span className={STATUS[o.status]}>{o.status}</span><strong>{inr(o.total)}</strong></div>
+                <div className="ord-top"><div><b>{o.number}</b><small>{o.date}</small></div><span className={STATUS[o.status]}>{STATUS_LABEL[o.status] || o.status}</span><strong>{inr(o.total)}</strong></div>
                 <ul>{(o.items || []).map((it, n) => <li key={n}><span>{it.name} <small>· {it.pack}</small></span><span>× {it.qty}</span></li>)}</ul>
-                <div className="ord-act"><button className="btn ghost sm" onClick={() => toast('Invoice download (PDF) coming soon')}><Icon name="receipt" size={15} /> Invoice</button><button className="btn ghost sm" onClick={() => toast('Reorder coming soon')}>Reorder</button></div>
+                <div className="ord-act">
+                  {o.status === 'delivered'
+                    ? <button className="btn sm" onClick={() => setRate(o)}><Icon name="star" size={15} fill /> {fb[o.number] ? `Your rating: ${fb[o.number].rating}/5 · Edit` : 'Give feedback'}</button>
+                    : o.status === 'cancelled' ? null : <button className="btn sm" onClick={() => nav(`/order/${o.number}#track`)}><Icon name="truck" size={15} /> Track order</button>}
+                  <button className="btn ghost sm" onClick={() => nav(`/order/${o.number}`)}><Icon name="receipt" size={15} /> Invoice</button>
+                  <button className="btn ghost sm" onClick={() => toast('Reorder coming soon')}>Reorder</button>
+                </div>
               </article>
             ))}</div>
           ) : <Empty icon="box" title="No orders yet"><Link className="btn" style={{ marginTop: 16 }} to="/products">Start shopping</Link></Empty>)}
+          {rate && <FeedbackModal order={rate} existing={fb[rate.number]} onClose={() => setRate(null)} />}
+          {tab === 'rentals' && (bookings.length ? (
+            <div className="ord-list">{bookings.map((b) => (
+              <article className="card pad ord" key={b.number}>
+                <div className="ord-top"><div><b>{b.item}</b><small>{b.number} · {b.start_date} to {b.end_date} ({b.days} day{b.days > 1 ? 's' : ''})</small></div><span className={RENTAL_BADGE[b.status]}>{RENTAL_LABEL[b.status] || b.status}</span><strong>{inr(b.rent)}</strong></div>
+                <ul><li><span>Rent</span><span>{inr(b.rent)}</span></li><li><span>Refundable deposit</span><span>{inr(b.deposit)}</span></li></ul>
+              </article>
+            ))}</div>
+          ) : <Empty icon="tractor" title="No rental bookings yet"><Link className="btn" style={{ marginTop: 16 }} to="/rentals">Browse equipment</Link></Empty>)}
           {tab === 'wishlist' && (wish.length ? <div className="grid g-prod">{products.filter((p) => wish.includes(p.id)).map((p) => <ProductCard key={p.id} p={p} />)}</div> : <Empty icon="heart" title="No saved products yet"><Link to="/products">Browse products</Link></Empty>)}
           {tab === 'addresses' && (addresses.length || user.address
             ? <div className="addr-grid">

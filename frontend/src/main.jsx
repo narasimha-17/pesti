@@ -15,16 +15,23 @@ const Products = lazy(() => import('./pages/Products'))
 const ProductDetail = lazy(() => import('./pages/ProductDetail'))
 const Cart = lazy(() => import('./pages/Cart'))
 const Checkout = lazy(() => import('./pages/Checkout'))
+const OrderConfirmed = lazy(() => import('./pages/OrderConfirmed'))
 const Account = lazy(() => import('./pages/Account'))
 const Login = lazy(() => import('./pages/Auth').then((m) => ({ default: () => <m.Auth /> })))
 const Register = lazy(() => import('./pages/Auth').then((m) => ({ default: () => <m.Auth register /> })))
 const ShopByCrop = lazy(() => import('./pages/Crops').then((m) => ({ default: m.ShopByCrop })))
 const CropAssistant = lazy(() => import('./pages/Crops').then((m) => ({ default: m.CropAssistant })))
 const Admin = lazy(() => import('./pages/Admin'))
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
+const AdminOrders = lazy(() => import('./pages/AdminOrders'))
+const AdminRentals = lazy(() => import('./pages/AdminRentals'))
+const AdminMarket = lazy(() => import('./pages/AdminMarket'))
+const Market = lazy(() => import('./pages/Market'))
 const Credits = lazy(() => import('./pages/Credits'))
 const Rentals = lazy(() => import('./pages/Rentals'))
 const RentalDetail = lazy(() => import('./pages/Rentals').then((m) => ({ default: m.RentalDetail })))
-const Learn =lazy(() => import('./pages/Admin').then((m) => ({ default: m.Learn })))
+const Learn = lazy(() => import('./pages/Learn'))
+const LearnArticle = lazy(() => import('./pages/Learn').then((m) => ({ default: m.LearnArticle })))
 
 // Visitors see the marketing landing page; signed-in users go straight to the store.
 function Gate() {
@@ -43,6 +50,20 @@ function Protected({ children }) {
   const { user } = useApp()
   const { pathname } = useLocation()
   return user ? children : <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />
+}
+
+// Customer features (cart, checkout, orders, account) are for customers; admins work from the admin panel.
+function CustomerOnly({ children }) {
+  const { user } = useApp()
+  return user?.role === 'admin' ? <Navigate to="/admin" replace /> : children
+}
+
+// The admin panel is for admins only.
+function AdminOnly({ children }) {
+  const { user } = useApp()
+  const { pathname } = useLocation()
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />
+  return user.role === 'admin' ? children : <Navigate to="/shop" replace />
 }
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false } } })
@@ -64,19 +85,26 @@ createRoot(document.getElementById('root')).render(
                 <Route path="shop" element={<Home />} />
                 <Route path="products" element={<Products />} />
                 <Route path="product/:slug" element={<ProductDetail />} />
-                <Route path="cart" element={<Protected><Cart /></Protected>} />
-                <Route path="checkout" element={<Checkout />} />
+                <Route path="cart" element={<CustomerOnly><Cart /></CustomerOnly>} />
+                <Route path="checkout" element={<CustomerOnly><Checkout /></CustomerOnly>} />
                 <Route path="crops" element={<ShopByCrop />} />
                 <Route path="crop-assistant" element={<Protected><CropAssistant /></Protected>} />
                 <Route path="learn" element={<Learn />} />
+                <Route path="learn/:slug" element={<LearnArticle />} />
+                <Route path="market" element={<CustomerOnly><Market /></CustomerOnly>} />
                 <Route path="rentals" element={<Rentals />} />
                 <Route path="rentals/:id" element={<RentalDetail />} />
-                <Route path="account" element={<Protected><Account /></Protected>} />
+                <Route path="order/:number" element={<CustomerOnly><OrderConfirmed /></CustomerOnly>} />
+                <Route path="account" element={<CustomerOnly><Account /></CustomerOnly>} />
                 <Route path="credits" element={<Credits />} />
                 <Route path="*" element={<div className="container pad"><h1>Page not found</h1></div>} />
               </Route>
-              <Route element={<Protected><AdminLayout /></Protected>}>
-                <Route path="admin" element={<Admin />} />
+              <Route element={<AdminOnly><AdminLayout /></AdminOnly>}>
+                <Route path="admin" element={<AdminDashboard />} />
+                <Route path="admin/orders" element={<AdminOrders />} />
+                <Route path="admin/rentals" element={<AdminRentals />} />
+                <Route path="admin/market" element={<AdminMarket />} />
+                <Route path="admin/:section" element={<Admin />} />
               </Route>
             </Routes>
           </Suspense>

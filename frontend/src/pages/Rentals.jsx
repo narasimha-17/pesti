@@ -1,12 +1,12 @@
 import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { inr } from '../lib/api'
+import { call, inr } from '../lib/api'
 import { useApp } from '../lib/store'
 import { Empty, Field, Modal, SectionHead, Stars } from '../components/ui'
 import Icon from '../components/Icon'
 
-// Demo catalogue: farm equipment available for rent, priced per day. A real deployment would
-// pull this from the backend (stock, live availability by depot) alongside the purchase catalog.
+// Starter catalogue. The live list comes from the API (managed in the admin panel); this copy is only the offline fallback.
 export const EQUIPMENT = [
   { id: 'tractor-35hp', name: 'Tractor (35 HP)', icon: 'tractor', unit: 'day', rate: 1800, deposit: 3000, rating: 4.6, reviews: 58,
     images: ['/img/cats/farm-equipment.jpg', '/img/cats/sprayers.jpg'],
@@ -58,15 +58,29 @@ export const EQUIPMENT = [
     people: [['Ramesh R.', 4, 'Even spacing, good germination this season.']] },
 ]
 
+// Equipment comes from the API so admin changes show up here; falls back to the bundled list if the API is unreachable.
+export function useRentals() {
+  return useQuery({ queryKey: ['rentals'], queryFn: () => call('/rentals').catch(() => EQUIPMENT) })
+}
+
+const todayIso = () => new Date().toISOString().slice(0, 10)
+
 export function BookingForm({ item, onClose }) {
   const { user, toast } = useApp()
-  const [f, setF] = useState({ from: '', to: '', pincode: '', name: user?.name || '', phone: '' })
+  const qc = useQueryClient()
+  const [f, setF] = useState({ from: '', to: '', pincode: '', name: user?.name || '', phone: user?.phone || '' })
+  const [err, setErr] = useState('')
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const days = f.from && f.to ? Math.max(1, Math.round((new Date(f.to) - new Date(f.from)) / 864e5) + 1) : 1
+  const mut = useMutation({
+    mutationFn: () => call('/rental-bookings', { item: item.id, start_date: f.from, end_date: f.to, name: f.name, phone: f.phone, pincode: f.pincode }),
+    onSuccess: (b) => { qc.invalidateQueries({ queryKey: ['my-rentals'] }); toast(`Request ${b.number} sent for ${item.name}. Our team will call to confirm.`); onClose() },
+    onError: (e) => setErr(e.message),
+  })
   const submit = (e) => {
     e.preventDefault()
-    toast(`Rental request sent for ${item.name} — our team will call to confirm pickup/delivery.`)
-    onClose()
+    if (f.to < f.from) return setErr('The end date must be on or after the start date')
+    setErr(''); mut.mutate()
   }
   return (
     <Modal onClose={onClose} label={`Book ${item.name}`}>
@@ -74,8 +88,8 @@ export function BookingForm({ item, onClose }) {
       <p className="muted" style={{ marginTop: -6 }}>{inr(item.rate)}/{item.unit} · refundable deposit {inr(item.deposit)}</p>
       <form onSubmit={submit} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
         <div className="grid g-2">
-          <Field label="From date"><input required type="date" value={f.from} onChange={set('from')} /></Field>
-          <Field label="To date"><input required type="date" value={f.to} onChange={set('to')} /></Field>
+          <Field label="From date"><input required type="date" min={todayIso()} value={f.from} onChange={set('from')} /></Field>
+          <Field label="To date"><input required type="date" min={f.from || todayIso()} value={f.to} onChange={set('to')} /></Field>
         </div>
         <Field label="Delivery pincode"><input required inputMode="numeric" pattern="[0-9]{6}" value={f.pincode} onChange={set('pincode')} /></Field>
         <div className="grid g-2">
@@ -83,7 +97,8 @@ export function BookingForm({ item, onClose }) {
           <Field label="Mobile number"><input required inputMode="numeric" pattern="[6-9][0-9]{9}" value={f.phone} onChange={set('phone')} /></Field>
         </div>
         <div className="notice info"><Icon name="info" size={18} />Estimated {days} day{days > 1 ? 's' : ''} · {inr(item.rate * days)} rental + {inr(item.deposit)} deposit (refunded on return, subject to inspection).</div>
-        <button className="btn">Request booking</button>
+        {err && <div className="err" role="alert">{err}</div>}
+        <button className="btn" disabled={mut.isPending}>{mut.isPending ? 'Sending…' : 'Request booking'}</button>
       </form>
     </Modal>
   )
@@ -93,13 +108,15 @@ export default function Rentals() {
   const { user } = useApp()
   const nav = useNavigate()
   const [picked, setPicked] = useState(null)
+  const { data: items = [], isLoading } = useRentals()
   const book = (it) => (user ? setPicked(it) : nav('/login?next=/rentals'))
   return (
     <div className="container section">
       <SectionHead eyebrow="Farm machinery" title="Equipment for rent" />
       <p className="muted" style={{ marginTop: -12, marginBottom: 24 }}>Rent tractors, tillers, sprayers and harvesters by the day. Delivery and pickup arranged at your village. Demo rates — final pricing is confirmed on call.</p>
       <div className="grid g-3">
-        {EQUIPMENT.map((it) => (
+        {isLoading && [0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ minHeight: 280 }} />)}
+        {items.map((it) => (
           <Link key={it.id} to={`/rentals/${it.id}`} className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div className="ib"><Icon name={it.icon} size={30} /></div>
             <h3 style={{ margin: 0 }}>{it.name}</h3>
@@ -111,6 +128,7 @@ export default function Rentals() {
           </Link>
         ))}
       </div>
+      {!isLoading && !items.length && <Empty icon="tractor" title="No equipment available right now">Please check back soon.</Empty>}
       {picked && <BookingForm item={picked} onClose={() => setPicked(null)} />}
     </div>
   )
@@ -122,18 +140,21 @@ export function RentalDetail() {
   const nav = useNavigate()
   const [img, setImg] = useState(0)
   const [picked, setPicked] = useState(false)
-  const item = EQUIPMENT.find((x) => x.id === id)
+  const { data: items = [], isLoading } = useRentals()
+  const item = items.find((x) => x.id === id)
+  if (isLoading) return <div className="container pad"><div className="skeleton" style={{ minHeight: 420 }} /></div>
   if (!item) return <div className="container"><Empty icon="search" title="Equipment not found"><Link to="/rentals">Browse rentals</Link></Empty></div>
   const book = () => (user ? setPicked(true) : nav('/login?next=/rentals'))
+  const imgs = item.images?.length ? item.images : ['/img/cats/farm-equipment.jpg']
   return (
     <div className="container">
       <div className="crumbs"><Link to="/rentals">Rentals</Link><Icon name="arrow" size={12} /><span>{item.name}</span></div>
       <div className="pd">
         <div>
-          <div className="gal"><img src={item.images[img]} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
-          {item.images.length > 1 && (
+          <div className="gal"><img src={imgs[img] || imgs[0]} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>
+          {imgs.length > 1 && (
             <div className="chips" style={{ marginTop: 10 }}>
-              {item.images.map((src, i) => <button key={src} className={`chip ${i === img ? 'on' : ''}`} onClick={() => setImg(i)}><img src={src} alt="" style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 6, verticalAlign: 'middle' }} /></button>)}
+              {imgs.map((src, i) => <button key={src} className={`chip ${i === img ? 'on' : ''}`} onClick={() => setImg(i)}><img src={src} alt="" style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 6, verticalAlign: 'middle' }} /></button>)}
             </div>
           )}
         </div>
@@ -151,7 +172,7 @@ export function RentalDetail() {
       </div>
 
       <div className="card specs">
-        {item.specs.map(([k, v]) => <div key={k}><small>{k}</small>{v}</div>)}
+        {(item.specs || []).map(([k, v]) => <div key={k}><small>{k}</small>{v}</div>)}
       </div>
 
       <div className="card pad" style={{ marginTop: 16 }}>
@@ -162,7 +183,7 @@ export function RentalDetail() {
       <div className="card pad" style={{ marginTop: 16 }}>
         <h3>Reviews</h3>
         <Stars v={item.rating} n={item.reviews} />
-        {item.people.map(([n, r, t]) => (
+        {(item.people || []).map(([n, r, t]) => (
           <div key={n} style={{ borderTop: '1px solid var(--line)', marginTop: 14, paddingTop: 12 }}>
             <b>{n}</b> <span className="badge"><Icon name="check" size={12} /> Verified renter</span>
             <div><Stars v={r} /></div>

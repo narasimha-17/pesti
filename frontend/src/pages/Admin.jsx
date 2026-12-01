@@ -1,27 +1,17 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { articles, categories, products as mockProducts } from '../data/mock'
-import { api, inr } from '../lib/api'
+import { categories, products as mockProducts } from '../data/mock'
+import { api, call, inr } from '../lib/api'
 import { useApp } from '../lib/store'
 import { Empty, Field, Modal, SectionHead } from '../components/ui'
 import Icon from '../components/Icon'
 
 const ROLE_LABELS = { admin: 'Admin', customer: 'Customer', inventory_manager: 'Inventory Manager', sales_manager: 'Sales Manager', support_agent: 'Support Agent', warehouse_staff: 'Warehouse Staff', supplier: 'Supplier' }
 const ROLES = Object.keys(ROLE_LABELS)
-const TABS = [['Dashboard', 'grid'], ['Products', 'box'], ['Inventory', 'flask'], ['Orders', 'receipt'], ['Coupons', 'tag'], ['Visit requests', 'pin'], ['Users & roles', 'user']]
+const SECTIONS = { products: 'Products', inventory: 'Inventory', coupons: 'Coupons', visits: 'Visit requests', users: 'Users & roles', feedback: 'Feedback' }
 const VISIT_STATUS_LABELS = { new: 'New', contacted: 'Contacted', scheduled: 'Scheduled', done: 'Done' }
 const VISIT_STATUSES = Object.keys(VISIT_STATUS_LABELS)
-
-export function Learn() {
-  return (
-    <div className="container section">
-      <SectionHead eyebrow="Learn" title="Farmer education" />
-      <p className="muted" style={{ marginTop: -12, marginBottom: 24 }}>Crop guides, pest & disease guides, application guides and seasonal advice. General information only. Always follow product labels and local recommendations.</p>
-      <div className="grid g-3">{articles.map((a) => <article key={a.slug} className="card article"><div className="top"><Icon name={a.icon} size={54} /></div><div className="txt"><span className="badge">{a.kind}</span><h3 style={{ marginTop: 10 }}>{a.title}</h3><p className="muted" style={{ margin: 0 }}>{a.summary}</p></div></article>)}</div>
-    </div>
-  )
-}
 
 const emptyForm = { name: '', category: categories[0]?.slug || '', brand: '', activeIngredient: '', crops: '', sku: '', pack: '', price: '', mrp: '', stock: '', image: '' }
 const MAX_IMAGE_MB = 2
@@ -188,9 +178,22 @@ function timeAgo(iso) {
   return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
+function SearchBar({ value, onChange, placeholder }) {
+  return (
+    <label className="adm-find">
+      <Icon name="search" size={17} />
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+      {value && <button type="button" onClick={() => onChange('')} aria-label="Clear search"><Icon name="x" size={14} /></button>}
+    </label>
+  )
+}
+
 export default function Admin() {
   const { user, toast } = useApp()
-  const [tab, setTab] = useState('Dashboard')
+  const { section } = useParams()
+  const tab = SECTIONS[section] || 'Products'
+  const [q, setQ] = useState('')
+  useEffect(() => setQ(''), [tab]) // each list starts with a clean search
   const [showAdd, setShowAdd] = useState(false)
   const [showCoupon, setShowCoupon] = useState(false)
   const qc = useQueryClient()
@@ -201,6 +204,7 @@ export default function Admin() {
   const { data: logs = [], refetch: refetchLogs } = useQuery({ queryKey: ['admin-logs'], queryFn: api.adminLogs, enabled: isAdmin && tab === 'Users & roles', refetchInterval: 15000 })
   const { data: coupons = [], refetch: refetchCoupons } = useQuery({ queryKey: ['admin-coupons'], queryFn: api.adminCoupons, enabled: isAdmin && tab === 'Coupons' })
   const { data: visits = [], refetch: refetchVisits } = useQuery({ queryKey: ['admin-visits'], queryFn: api.adminVisitRequests, enabled: isAdmin && tab === 'Visit requests', refetchInterval: 20000 })
+  const { data: feedback = [] } = useQuery({ queryKey: ['admin-feedback'], queryFn: () => call('/admin/feedback'), enabled: isAdmin && tab === 'Feedback' })
   const del = useMutation({ mutationFn: (slug) => api.adminDeleteProduct(slug), onSuccess: () => { toast('Product deleted'); refetch() }, onError: (e) => toast(e.message) })
   const toggleCoupon = useMutation({ mutationFn: ({ id, active }) => api.adminUpdateCoupon(id, { active }), onSuccess: refetchCoupons, onError: (e) => toast(e.message) })
   const delCoupon = useMutation({ mutationFn: (id) => api.adminDeleteCoupon(id), onSuccess: () => { toast('Coupon deleted'); refetchCoupons() }, onError: (e) => toast(e.message) })
@@ -208,32 +212,28 @@ export default function Admin() {
   if (!user) return <div className="container"><Empty icon="lock" title="Admin login required"><Link className="btn" style={{ marginTop: 16 }} to="/login?next=/admin">Login</Link></Empty></div>
   if (!isAdmin) return <div className="container"><Empty icon="lock" title="Admin access only">This account does not have admin permissions.</Empty></div>
 
-  const low = products.flatMap((p) => p.variants.map((v) => ({ p, v }))).filter(({ v }) => v.stock < 25)
-  const sales = [42, 55, 38, 70, 64, 88, 96]
   const saved = () => { refetch(); qc.invalidateQueries({ queryKey: ['products'] }) }
   const savedUsers = () => { refetchUsers(); refetchLogs() }
+  const match = (...parts) => !q.trim() || parts.filter(Boolean).join(' ').toLowerCase().includes(q.trim().toLowerCase())
+  const fProducts = products.filter((p) => match(p.name, p.brand, p.category, p.slug))
+  const fStock = products.flatMap((p) => p.variants.map((v) => ({ p, v }))).filter(({ p, v }) => match(p.name, p.brand, v.sku, v.pack))
+  const fCoupons = coupons.filter((c) => match(c.code, c.kind, c.active ? 'active' : 'disabled'))
+  const fVisits = visits.filter((v) => match(v.name, v.phone, v.crop, v.address, v.note, v.status))
+  const fUsers = users.filter((u) => match(u.name, u.email, u.phone, u.role, ROLE_LABELS[u.role]))
+  const fFeedback = feedback.filter((f) => match(f.customer, f.order_number, f.comment, f.tags.join(' ')))
 
   return (
-    <div className="container admin">
-      <nav className="card pad" aria-label="Admin">
-        {TABS.map(([t, ic]) => <a href="#main" key={t} className={tab === t ? 'on' : ''} onClick={(e) => { e.preventDefault(); setTab(t) }}><Icon name={ic} size={18} />{t}</a>)}
-      </nav>
+    <div className="adm-page">
       <section>
-        {tab === 'Dashboard' && <>
-          <div className="admin-head"><div><h2>Dashboard</h2><p className="muted">Store performance at a glance.</p></div></div>
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', marginBottom: 20, flex: 'none' }}>
-            {[['Revenue (7d)', inr(452300)], ['Orders', '318'], ['Customers', '1,204'], ['Low stock', low.length]].map(([a, b]) => <div className="card stat" key={a}><span className="muted">{a}</span><b>{b}</b></div>)}
-          </div>
-          <div className="card pad" style={{ flex: 'none' }}><h3>Sales, last 7 days</h3><div className="bars">{sales.map((h, i) => <div key={i} style={{ height: `${h}%` }}><span>D{i + 1}</span></div>)}</div></div>
-        </>}
         {tab === 'Products' && <>
           <div className="admin-head">
             <div><h2>Products ({products.length})</h2><p className="muted">Add, edit and remove catalog items.</p></div>
             <button className="btn sm" onClick={() => setShowAdd(true)}><Icon name="plus" size={16} /> Add product</button>
           </div>
+          <SearchBar value={q} onChange={setQ} placeholder="Search products, brands, categories…" />
           <div className="card pad table-wrap">
             <table><thead><tr><th /><th>Name</th><th>Category</th><th>Brand</th><th>Variants</th><th>Stock</th><th /></tr></thead><tbody>
-              {products.map((p) => (
+              {fProducts.map((p) => (
                 <tr key={p.id}>
                   <td>{p.image ? <img src={p.image} alt="" style={{ width: 34, height: 34, objectFit: 'cover', borderRadius: 8 }} /> : <span className="ib" style={{ width: 34, height: 34 }}><Icon name="box" size={16} /></span>}</td>
                   <td><b>{p.name}</b></td><td>{p.category}</td><td>{p.brand}</td><td>{p.variants.length}</td>
@@ -241,28 +241,31 @@ export default function Admin() {
                   <td><button className="btn ghost sm" onClick={() => { if (confirm(`Delete ${p.name}?`)) del.mutate(p.slug) }}><Icon name="trash" size={14} /></button></td>
                 </tr>
               ))}
+              {!fProducts.length && <tr><td colSpan={7} className="muted">No products match your search.</td></tr>}
             </tbody></table>
           </div>
         </>}
         {tab === 'Inventory' && <>
           <div className="admin-head"><div><h2>Stock visibility</h2><p className="muted">Click a stock value to update it.</p></div></div>
+          <SearchBar value={q} onChange={setQ} placeholder="Search by product, brand or SKU…" />
           <div className="card pad table-wrap">
             <table><thead><tr><th>SKU</th><th>Product</th><th>Pack</th><th>Stock</th></tr></thead><tbody>
-              {products.flatMap((p) => p.variants.map((v) => (
+              {fStock.map(({ p, v }) => (
                 <tr key={v.sku}><td>{v.sku}</td><td>{p.name}</td><td>{v.pack}</td><td><StockCell p={p} v={v} onSaved={saved} /></td></tr>
-              )))}
+              ))}
+              {!fStock.length && <tr><td colSpan={4} className="muted">No stock items match your search.</td></tr>}
             </tbody></table>
           </div>
         </>}
-        {tab === 'Orders' && <div className="card pad"><h3>Orders</h3><p className="muted">Order queue, status updates, shipments and refunds will appear here.</p></div>}
         {tab === 'Coupons' && <>
           <div className="admin-head">
             <div><h2>Coupons ({coupons.length})</h2><p className="muted">Create and manage discount codes.</p></div>
             <button className="btn sm" onClick={() => setShowCoupon(true)}><Icon name="plus" size={16} /> Create coupon</button>
           </div>
+          <SearchBar value={q} onChange={setQ} placeholder="Search coupon codes…" />
           <div className="card pad table-wrap">
             <table><thead><tr><th>Code</th><th>Discount</th><th>Min order</th><th>Expires</th><th>Status</th><th /></tr></thead><tbody>
-              {coupons.map((c) => (
+              {fCoupons.map((c) => (
                 <tr key={c.id}>
                   <td><b>{c.code}</b></td>
                   <td>{c.kind === 'percent' ? `${c.value}% off` : inr(c.value) + ' off'}</td>
@@ -276,15 +279,16 @@ export default function Admin() {
                   <td><button className="btn ghost sm" onClick={() => { if (confirm(`Delete ${c.code}?`)) delCoupon.mutate(c.id) }}><Icon name="trash" size={14} /></button></td>
                 </tr>
               ))}
-              {!coupons.length && <tr><td colSpan={6} className="muted">No coupons yet.</td></tr>}
+              {!fCoupons.length && <tr><td colSpan={6} className="muted">{coupons.length ? 'No coupons match your search.' : 'No coupons yet.'}</td></tr>}
             </tbody></table>
           </div>
         </>}
         {tab === 'Visit requests' && <>
           <div className="admin-head"><div><h2>Farm visit requests ({visits.length})</h2><p className="muted">Farmers who asked for an in-person visit from Crop Health Assistant.</p></div></div>
+          <SearchBar value={q} onChange={setQ} placeholder="Search by name, phone, crop or address…" />
           <div className="card pad table-wrap">
             <table><thead><tr><th>When</th><th>Name</th><th>Phone</th><th>Crop</th><th>Address</th><th>Note</th><th>Status</th></tr></thead><tbody>
-              {visits.map((v) => (
+              {fVisits.map((v) => (
                 <tr key={v.id}>
                   <td className="muted" title={new Date(v.created_at).toLocaleString('en-IN')}>{timeAgo(v.created_at)}</td>
                   <td><b>{v.name}</b></td>
@@ -295,15 +299,16 @@ export default function Admin() {
                   <td><VisitStatusCell v={v} onSaved={refetchVisits} /></td>
                 </tr>
               ))}
-              {!visits.length && <tr><td colSpan={7} className="muted">No visit requests yet.</td></tr>}
+              {!fVisits.length && <tr><td colSpan={7} className="muted">{visits.length ? 'No visit requests match your search.' : 'No visit requests yet.'}</td></tr>}
             </tbody></table>
           </div>
         </>}
         {tab === 'Users & roles' && <>
           <div className="admin-head"><div><h2>Users & roles</h2><p className="muted">Change a user's access level. Every change is logged below.</p></div></div>
+          <SearchBar value={q} onChange={setQ} placeholder="Search by name, email, phone or role…" />
           <div className="card pad table-wrap" style={{ marginBottom: 20, flex: 'none' }}>
             <table><thead><tr><th>Name</th><th>Contact</th><th>Joined</th><th>Role</th></tr></thead><tbody>
-              {users.map((u) => (
+              {fUsers.map((u) => (
                 <tr key={u.id}>
                   <td><b>{u.name}</b></td>
                   <td className="muted">{u.email || u.phone}</td>
@@ -311,7 +316,7 @@ export default function Admin() {
                   <td><RoleCell u={u} onSaved={savedUsers} /></td>
                 </tr>
               ))}
-              {!users.length && <tr><td colSpan={4} className="muted">No users yet.</td></tr>}
+              {!fUsers.length && <tr><td colSpan={4} className="muted">{users.length ? 'No users match your search.' : 'No users yet.'}</td></tr>}
             </tbody></table>
           </div>
           <div className="card pad table-wrap">
@@ -321,6 +326,21 @@ export default function Admin() {
                 <tr key={l.id}><td className="muted" title={new Date(l.at).toLocaleString('en-IN')}>{timeAgo(l.at)}</td><td><b>{l.actor}</b></td><td>{l.detail}</td></tr>
               ))}
               {!logs.length && <tr><td colSpan={3} className="muted">No activity yet.</td></tr>}
+            </tbody></table>
+          </div>
+        </>}
+        {tab === 'Feedback' && <>
+          <div className="admin-head"><div><h2>Customer feedback ({feedback.length})</h2><p className="muted">Ratings and comments left on delivered orders.</p></div></div>
+          <SearchBar value={q} onChange={setQ} placeholder="Search by customer, order or comment…" />
+          <div className="card pad table-wrap">
+            <table><thead><tr><th>When</th><th>Customer</th><th>Order</th><th>Rating</th><th>Highlights</th><th>Comment</th></tr></thead><tbody>
+              {fFeedback.map((f) => (
+                <tr key={f.order_number}>
+                  <td className="muted">{timeAgo(f.updated_at)}</td><td><b>{f.customer}</b></td><td>{f.order_number}</td>
+                  <td><b>{f.rating}/5</b></td><td>{f.tags.join(', ') || '—'}</td><td className="muted">{f.comment || '—'}</td>
+                </tr>
+              ))}
+              {!fFeedback.length && <tr><td colSpan={6} className="muted">{feedback.length ? 'No feedback matches your search.' : 'No feedback yet.'}</td></tr>}
             </tbody></table>
           </div>
         </>}

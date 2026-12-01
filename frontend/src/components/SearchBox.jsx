@@ -12,6 +12,7 @@ export default function SearchBox() {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const ref = useRef()
+  const inp = useRef()
   const s = api.suggest(q)
 
   useEffect(() => {
@@ -20,13 +21,24 @@ export default function SearchBox() {
     return () => document.removeEventListener('mousedown', close)
   }, [])
 
+  useEffect(() => {
+    const key = (e) => {
+      const t = e.target
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return
+      e.preventDefault(); inp.current?.focus()
+    }
+    document.addEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
+  }, [])
+
   const go = (term) => { addRecent(term); setOpen(false); setQ(''); nav(`/products?q=${encodeURIComponent(term)}`) }
   const none = !s.products.length && !s.categories.length && !s.crops.length && !s.brands.length
 
   return (
     <form className="search" ref={ref} role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) go(q.trim()) }}>
       <label className="sr-only" htmlFor="site-search">Search</label>
-      <input id="site-search" value={q} autoComplete="off" placeholder={t('search.placeholder')} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true) }} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)} />
+      <input id="site-search" ref={inp} value={q} autoComplete="off" placeholder={t('search.placeholder')} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true) }} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)} />
+      {!q && !open && <kbd className="sk" aria-hidden="true">/</kbd>}
       <button className="btn sm go" aria-label="Search"><Icon name="search" size={20} /></button>
       {open && (
         <div className="suggest">

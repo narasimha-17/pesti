@@ -1,0 +1,302 @@
+[
+  {
+    "id": "tractor-35hp",
+    "name": "Tractor (35 HP)",
+    "icon": "tractor",
+    "unit": "day",
+    "rate": 1800,
+    "deposit": 3000,
+    "rating": 4.6,
+    "reviews": 58,
+    "images": [
+      "/img/cats/farm-equipment.jpg",
+      "/img/cats/sprayers.jpg"
+    ],
+    "desc": "Mahindra-class 35 HP tractor with driver on request. Fits ploughing, tilling and trolley haulage.",
+    "details": "A well-maintained 35 HP tractor suited for medium land holdings — ploughing, harrowing, puddling and trolley haulage. Diesel and driver charges are separate unless a driver is requested at booking. Delivered to your field with a basic operational walkthrough.",
+    "specs": [
+      [
+        "Power",
+        "35 HP"
+      ],
+      [
+        "Fuel",
+        "Diesel"
+      ],
+      [
+        "Attachment compatibility",
+        "3-point linkage, PTO"
+      ],
+      [
+        "Driver available",
+        "On request, extra charge"
+      ]
+    ],
+    "people": [
+      [
+        "Ramesh R.",
+        5,
+        "On time delivery, tractor was in great condition."
+      ],
+      [
+        "Sunita K.",
+        4,
+        "Good machine, driver was helpful."
+      ]
+    ]
+  },
+  {
+    "id": "mini-tiller",
+    "name": "Mini Power Tiller",
+    "icon": "tractor",
+    "unit": "day",
+    "rate": 650,
+    "deposit": 1500,
+    "rating": 4.4,
+    "reviews": 31,
+    "images": [
+      "/img/cats/farm-equipment.jpg"
+    ],
+    "desc": "7 HP petrol tiller, ideal for small plots and kitchen-garden prep.",
+    "details": "Lightweight 7 HP petrol tiller for small and medium plots, kitchen gardens and inter-row cultivation. Easy to operate, low fuel consumption.",
+    "specs": [
+      [
+        "Power",
+        "7 HP petrol"
+      ],
+      [
+        "Working width",
+        "450–600 mm"
+      ],
+      [
+        "Best for",
+        "Plots under 2 acres"
+      ]
+    ],
+    "people": [
+      [
+        "Venkatesh P.",
+        4,
+        "Worked well for my half-acre plot."
+      ]
+    ]
+  },
+  {
+    "id": "rotavator-6ft",
+    "name": "Rotavator (6 ft)",
+    "icon": "tractor",
+    "unit": "day",
+    "rate": 900,
+    "deposit": 2000,
+    "rating": 4.5,
+    "reviews": 22,
+    "images": [
+      "/img/cats/farm-equipment.jpg"
+    ],
+    "desc": "PTO-driven rotavator attachment for fine seedbed preparation.",
+    "details": "A 6 ft PTO-driven rotavator that pulverises soil in a single pass, giving a fine seedbed. Requires a compatible tractor with PTO — pair with our tractor rental for a combined rate.",
+    "specs": [
+      [
+        "Width",
+        "6 ft"
+      ],
+      [
+        "Drive",
+        "PTO (tractor-mounted)"
+      ],
+      [
+        "Blades",
+        "42"
+      ]
+    ],
+    "people": [
+      [
+        "Lakshmi D.",
+        5,
+        "Seedbed was ready in half the usual time."
+      ]
+    ]
+  },
+  {
+    "id": "battery-sprayer",
+    "name": "Power Sprayer (Battery, 16 L)",
+    "icon": "spray",
+    "unit": "day",
+    "rate": 250,
+    "deposit": 800,
+    "rating": 4.3,
+    "reviews": 74,
+    "images": [
+      "/img/cats/sprayers.jpg"
+    ],
+    "desc": "Battery-operated knapsack sprayer, up to 6 hours backup.",
+    "details": "Battery-operated 16 L knapsack sprayer with adjustable nozzle, up to 6 hours of backup on a full charge. Comes with a spare nozzle and charger.",
+    "specs": [
+      [
+        "Capacity",
+        "16 L"
+      ],
+      [
+        "Battery backup",
+        "Up to 6 hours"
+      ],
+      [
+        "Nozzle",
+        "Adjustable, spare included"
+      ]
+    ],
+    "people": [
+      [
+        "Ramesh R.",
+        4,
+        "Battery lasted the full day of spraying."
+      ]
+    ]
+  },
+  {
+    "id": "boom-sprayer",
+    "name": "Boom Sprayer (Tractor-mounted)",
+    "icon": "spray",
+    "unit": "day",
+    "rate": 1200,
+    "deposit": 2500,
+    "rating": 4.5,
+    "reviews": 19,
+    "images": [
+      "/img/cats/sprayers.jpg",
+      "/img/cats/farm-equipment.jpg"
+    ],
+    "desc": "12 m boom, covers up to 8 acres a day.",
+    "details": "12 m boom sprayer, tractor-mounted, covers up to 8 acres a day with even coverage. Requires a compatible tractor.",
+    "specs": [
+      [
+        "Boom width",
+        "12 m"
+      ],
+      [
+        "Tank capacity",
+        "400 L"
+      ],
+      [
+        "Coverage",
+        "Up to 8 acres/day"
+      ]
+    ],
+    "people": [
+      [
+        "Sunita K.",
+        5,
+        "Saved a lot of time compared to manual spraying."
+      ]
+    ]
+  },
+  {
+    "id": "combine-harvester",
+    "name": "Combine Harvester",
+    "icon": "tractor",
+    "unit": "day",
+    "rate": 4500,
+    "deposit": 8000,
+    "rating": 4.7,
+    "reviews": 40,
+    "images": [
+      "/img/cats/farm-equipment.jpg"
+    ],
+    "desc": "Self-propelled combine for paddy and wheat harvesting.",
+    "details": "Self-propelled combine harvester for paddy and wheat, with grain tank and straw management. Operator included.",
+    "specs": [
+      [
+        "Crop types",
+        "Paddy, wheat"
+      ],
+      [
+        "Operator",
+        "Included"
+      ],
+      [
+        "Cutting width",
+        "14 ft"
+      ]
+    ],
+    "people": [
+      [
+        "Venkatesh P.",
+        5,
+        "Harvested 5 acres in a day, minimal grain loss."
+      ]
+    ]
+  },
+  {
+    "id": "water-pump",
+    "name": "Water Pump Set (5 HP diesel)",
+    "icon": "drop",
+    "unit": "day",
+    "rate": 400,
+    "deposit": 1000,
+    "rating": 4.2,
+    "reviews": 27,
+    "images": [
+      "/img/cats/farm-equipment.jpg"
+    ],
+    "desc": "Portable diesel pump set for field irrigation.",
+    "details": "Portable 5 HP diesel pump set for field irrigation, easy to move between plots. Diesel not included.",
+    "specs": [
+      [
+        "Power",
+        "5 HP diesel"
+      ],
+      [
+        "Discharge",
+        "Up to 1000 LPM"
+      ],
+      [
+        "Portable",
+        "Yes"
+      ]
+    ],
+    "people": [
+      [
+        "Lakshmi D.",
+        4,
+        "Reliable, started on the first pull."
+      ]
+    ]
+  },
+  {
+    "id": "seed-drill",
+    "name": "Seed Drill (9-row)",
+    "icon": "seed",
+    "unit": "day",
+    "rate": 700,
+    "deposit": 1500,
+    "rating": 4.4,
+    "reviews": 15,
+    "images": [
+      "/img/cats/seeds.jpg",
+      "/img/cats/farm-equipment.jpg"
+    ],
+    "desc": "Tractor-mounted seed-cum-fertilizer drill.",
+    "details": "A 9-row tractor-mounted seed-cum-fertilizer drill for even spacing and depth control across the field.",
+    "specs": [
+      [
+        "Rows",
+        "9"
+      ],
+      [
+        "Function",
+        "Seed + fertilizer"
+      ],
+      [
+        "Drive",
+        "Tractor-mounted"
+      ]
+    ],
+    "people": [
+      [
+        "Ramesh R.",
+        4,
+        "Even spacing, good germination this season."
+      ]
+    ]
+  }
+]

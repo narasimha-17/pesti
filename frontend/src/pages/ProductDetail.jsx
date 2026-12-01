@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, disc, inr } from '../lib/api'
@@ -9,9 +9,66 @@ import { useApp } from '../lib/store'
 
 const TABS = ['Description', 'Usage & dosage', 'Safety', 'FAQs', 'Reviews']
 
+// Image gallery with prev/next arrows, thumbnails, dots, swipe and keyboard support.
+// Uses p.images (array of URLs) when a product has several photos; otherwise the main pack image
+// is followed by generated info slides so there is always more to see.
+function Gallery({ p, v, cropNames, targets }) {
+  const [i, setI] = useState(0)
+  const touch = useRef(null)
+  const slides = p.images?.length
+    ? p.images.map((src, n) => ({ key: `img${n}`, label: `Photo ${n + 1}`, node: <img className="art photo" src={src} alt={`${p.name} – photo ${n + 1}`} /> }))
+    : [
+        { key: 'main', label: 'Pack', node: <ProductArt p={p} /> },
+        { key: 'details', label: 'Details', icon: 'info', node: (
+          <div className="gal-info"><h4>Product details</h4>
+            {[['Brand', p.brand], ['Type', p.productType], ['Formulation', p.formulation], ['Active ingredient', p.activeIngredient], ['Pack size', v.pack]].filter(([, x]) => x).map(([k, x]) => <div key={k}><small>{k}</small><b>{x}</b></div>)}
+          </div>) },
+        { key: 'crops', label: 'Crops', icon: 'leaf', node: (
+          <div className="gal-info"><h4>Suitable crops</h4>
+            <div className="chips">{(cropNames.length ? cropNames : ['See label']).map((c) => <span key={c} className="badge">{c}</span>)}</div>
+            {targets.length > 0 && <><h4 style={{ marginTop: 22 }}>Controls</h4><div className="chips">{targets.map((t) => <span key={t} className="badge warn">{t}</span>)}</div></>}
+          </div>) },
+        { key: 'usage', label: 'Usage', icon: 'flask', node: (
+          <div className="gal-info"><h4>How to use</h4><p>{p.application}</p><h4 style={{ marginTop: 18 }}>Dosage</h4><p>{p.dosage}</p>
+            <div className="notice info" style={{ marginTop: 14 }}><Icon name="info" size={18} />Always follow the label on the pack.</div>
+          </div>) },
+      ]
+  const n = slides.length
+  const go = (d) => setI((x) => (x + d + n) % n)
+  useEffect(() => { setI(0) }, [p.slug])
+  const onKey = (e) => { if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1) }
+  const onTouchEnd = (e) => {
+    if (touch.current == null) return
+    const dx = e.changedTouches[0].clientX - touch.current
+    touch.current = null
+    if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1)
+  }
+  return (
+    <div className="gal" role="group" aria-roledescription="carousel" aria-label={`${p.name} images`} tabIndex={0} onKeyDown={onKey}>
+      <div className="gal-main" onTouchStart={(e) => { touch.current = e.touches[0].clientX }} onTouchEnd={onTouchEnd}>
+        <div className="gal-track" style={{ transform: `translateX(-${i * 100}%)` }}>
+          {slides.map((s, k) => <div key={s.key} className="gal-slide" aria-hidden={k !== i} role="group" aria-label={`${k + 1} of ${n}`}>{s.node}</div>)}
+        </div>
+        {n > 1 && <>
+          <button className="gal-arrow prev" onClick={() => go(-1)} aria-label="Previous image"><Icon name="arrow" size={20} style={{ transform: 'scaleX(-1)' }} /></button>
+          <button className="gal-arrow next" onClick={() => go(1)} aria-label="Next image"><Icon name="arrow" size={20} /></button>
+          <span className="gal-count" aria-live="polite">{i + 1} / {n}</span>
+        </>}
+      </div>
+      {n > 1 && <div className="gal-thumbs">
+        {slides.map((s, k) => (
+          <button key={s.key} className={k === i ? 'on' : ''} onClick={() => setI(k)} aria-label={`Show ${s.label}`} aria-current={k === i}>
+            {s.key === 'main' || s.key.startsWith('img') ? s.node : <span className="gal-ico"><Icon name={s.icon} size={22} /><small>{s.label}</small></span>}
+          </button>
+        ))}
+      </div>}
+    </div>
+  )
+}
+
 export default function ProductDetail() {
   const { slug } = useParams()
-  const { addToCart, pincode, setPincode, wish, toggleWish, user, toast } = useApp()
+  const { addToCart, startBuyNow, pincode, setPincode, wish, toggleWish, user, toast } = useApp()
   const nav = useNavigate()
   const { data: p, isLoading } = useQuery({ queryKey: ['product', slug], queryFn: () => api.product(slug) })
   const { data: related = [] } = useQuery({ queryKey: ['related', p?.id], queryFn: () => api.related(p), enabled: !!p })
@@ -29,6 +86,11 @@ export default function ProductDetail() {
   const v = p.variants[vi]
   const cropNames = allCrops.filter((c) => p.crops.includes(c.slug)).map((c) => c.name)
   const targets = allPests.filter((x) => p.pests.includes(x.id)).map((x) => x.name)
+  const buyNow = () => {
+    if (!user) { toast('Log in to buy this product'); nav(`/login?next=${encodeURIComponent(`/product/${p.slug}`)}`); return }
+    startBuyNow(p, v, qty)
+    nav('/checkout?buy=1')
+  }
   const check = async () => { const r = await api.pincode(pin); setDel(r); if (r.ok) setPincode(pin) }
   const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, brand: { '@type': 'Brand', name: p.brand }, aggregateRating: { '@type': 'AggregateRating', ratingValue: p.rating, reviewCount: p.reviews }, offers: { '@type': 'Offer', priceCurrency: 'INR', price: v.price, availability: v.stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' } }
 
@@ -37,7 +99,7 @@ export default function ProductDetail() {
       <script type="application/ld+json">{JSON.stringify(ld)}</script>
       <div className="crumbs"><Link to="/shop">Home</Link><Icon name="arrow" size={12} /><Link to={`/products?category=${p.category}`}>{p.category.replace('-', ' ')}</Link><Icon name="arrow" size={12} /><span>{p.name}</span></div>
       <div className="pd">
-        <div className="gal"><ProductArt p={p} /></div>
+        <Gallery p={p} v={v} cropNames={cropNames} targets={targets} />
         <div>
           <span className="badge">{p.brand}</span>
           <h1 style={{ fontSize: 'clamp(1.8rem,3vw,2.5rem)', marginTop: 10 }}>{p.name}</h1>
@@ -55,6 +117,7 @@ export default function ProductDetail() {
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
             <div className="qty"><button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Decrease"><Icon name="minus" size={16} /></button><span>{qty}</span><button onClick={() => setQty(Math.min(v.stock, qty + 1))} aria-label="Increase"><Icon name="plus" size={16} /></button></div>
             <button className="btn" disabled={!v.stock} onClick={() => addToCart(p, v, qty)}><Icon name="cart" size={18} /> Add to cart</button>
+            <button className="btn lime" disabled={!v.stock} onClick={buyNow}><Icon name="bolt" size={18} /> Buy now</button>
             <button className="btn ghost" onClick={() => { if (!user) { toast('Log in to save products'); nav('/login'); return } toggleWish(p.id) }} aria-pressed={wish.includes(p.id)}><Icon name="heart" size={18} fill={wish.includes(p.id)} /> {wish.includes(p.id) ? 'Saved' : 'Wishlist'}</button>
           </div>
 
@@ -86,7 +149,8 @@ export default function ProductDetail() {
 
       <div className="buybar">
         <div><b>{inr(v.price)}</b><small>{v.pack}</small></div>
-        <button className="btn" disabled={!v.stock} onClick={() => addToCart(p, v, qty)}><Icon name="cart" size={18} /> {v.stock ? 'Add to cart' : 'Out of stock'}</button>
+        <button className="btn ghost" disabled={!v.stock} onClick={() => addToCart(p, v, qty)}><Icon name="cart" size={18} /> {v.stock ? 'Add' : 'Out of stock'}</button>
+        {v.stock > 0 && <button className="btn lime" onClick={buyNow}>Buy now</button>}
       </div>
 
       {related.length > 0 && <section className="section"><SectionHead eyebrow="Pairs well" title="You may also need" /><div className="grid g-prod">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div></section>}

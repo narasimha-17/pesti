@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     access_token_minutes: int = 30
     refresh_token_days: int = 14
     cors_origins: str = "http://localhost:5173"
+    seed_demo_orders: bool = True  # fill an empty store with sample orders so the admin dashboard has something to show
 
 
 settings = Settings()

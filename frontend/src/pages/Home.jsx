@@ -217,7 +217,7 @@ export default function Home() {
       <section className="rail-sec">
         <div className="container">
           <div className="rail-head"><div><span className="eyebrow">Farmer education</span><h2>Learn before you spray</h2></div><Link className="link-arrow" to="/learn">More guides <Icon name="arrow" size={16} /></Link></div>
-          <div className="grid g-3">{articles.map((a) => <Link to="/learn" key={a.slug} className="card article"><div className="top" style={{ '--bg': ART_PHOTO[a.slug] ? `url(${photo(ART_PHOTO[a.slug])})` : 'none' }}><span className="ab"><Icon name={a.icon} size={22} /></span></div><div className="txt"><span className="badge">{a.kind}</span><h3 style={{ marginTop: 12 }}>{a.title}</h3><p className="muted" style={{ margin: 0 }}>{a.summary}</p></div></Link>)}</div>
+          <div className="grid g-3">{articles.map((a) => <Link to={`/learn/${a.slug}`} key={a.slug} className="card article"><div className="top" style={{ '--bg': ART_PHOTO[a.slug] ? `url(${photo(ART_PHOTO[a.slug])})` : 'none' }}><span className="ab"><Icon name={a.icon} size={22} /></span></div><div className="txt"><span className="badge">{a.kind}</span><h3 style={{ marginTop: 12 }}>{a.title}</h3><p className="muted" style={{ margin: 0 }}>{a.summary}</p></div></Link>)}</div>
         </div>
       </section>
 
