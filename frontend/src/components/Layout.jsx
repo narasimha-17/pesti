@@ -8,8 +8,12 @@ import SearchBox from './SearchBox'
 import { Avatar } from './ui'
 import Icon, { Logo } from './Icon'
 import { photo } from '../lib/photos'
-import WhatsAppButton from './WhatsAppButton'
+import WhatsAppButton, { SUPPORT_PHONE, SUPPORT_TEL } from './WhatsAppButton'
+import PinPicker from './PinPicker'
 import AiChatWidget from './AiChat'
+
+// Each category-bar link has its own colour (used by the icon tile, hover wash and underline).
+const tone = (c) => ({ '--c': c })
 
 export default function Layout() {
   const { t, lang, setLang, cartCount, wish, user, logout } = useApp()
@@ -67,15 +71,16 @@ export default function Layout() {
         <div className="container">
           <span><Icon name="truck" size={15} /> Free delivery above <b>₹999</b></span>
           <span className="hide-m"><Icon name="shield" size={15} /> Genuine products from licensed brands</span>
-          {!guest && <span className="hide-s"><Icon name="phone" size={15} /> 1800-000-0000 (demo)</span>}
+          {!guest && <span className="hide-s"><Icon name="phone" size={15} /> <a href={SUPPORT_TEL}>Call +91 {SUPPORT_PHONE} (demo)</a></span>}
         </div>
       </div>
       {isAdmin && <div className="adm-preview" role="status"><Icon name="shield" size={15} /> You are previewing the store as admin. <Link to="/admin">Back to the admin panel</Link></div>}
       <header className={`header ${scrolled ? 'scrolled' : ''}`}>
         <div className="container header-row">
-          <Link to="/shop" aria-label="Lakshmi Agency store home"><Logo light /></Link>
+          <Link to="/shop" className="hb-brand" aria-label="KrishMitra store home"><img src="/img/krishmitra-mark.png" alt="" /><b>Krish<em>Mitra</em></b></Link>
           <SearchBox />
           <div className="hdr-actions">
+            {!isAdmin && <PinPicker />}
             {guest ? (
               <>
                 <Link to="/login" className="btn ghost sm hdr-login hdr-customer"><Icon name="user" size={16} /> Customer login</Link>
@@ -102,7 +107,10 @@ export default function Layout() {
                       {!isAdmin && <><Link role="menuitem" to="/account"><Icon name="user" size={18} /> My account</Link>
                       <Link role="menuitem" to="/account?tab=orders"><Icon name="box" size={18} /> Orders</Link>
                       <Link role="menuitem" to="/account?tab=wishlist"><Icon name="heart" size={18} /> Wishlist</Link>
+                      <Link role="menuitem" to="/requests"><Icon name="receipt" size={18} /> My requests</Link>
+                      {user.role === 'customer' && <Link role="menuitem" to="/sell"><Icon name="plus" size={18} /> Sell on KrishMitra</Link>}
                       <Link role="menuitem" to="/account?tab=settings"><Icon name="sparkle" size={18} /> Settings</Link></>}
+                      {user.role === 'supplier' && <Link role="menuitem" to="/supplier"><Icon name="home" size={18} /> My store panel</Link>}
                       {user.role === 'admin' && <Link role="menuitem" to="/admin"><Icon name="shield" size={18} /> Admin panel</Link>}
                       <button role="menuitem" className="out" onClick={() => { setDd(null); logout(); nav('/') }}><Icon name="arrow" size={18} /> Logout</button>
                     </div>
@@ -133,16 +141,18 @@ export default function Layout() {
                   </div>
                 )}
               </div>
-            {!guest && <Link className={`hl ${pathname === '/crops' ? 'active' : ''}`} to="/crops"><Icon name="sprout" size={16} />{t('nav.shopByCrop')}</Link>}
-            {!guest && <Link className={`hl ${pathname === '/crop-assistant' ? 'active' : ''}`} to="/crop-assistant"><Icon name="leaf" size={16} />{t('nav.assistant')}</Link>}
-            {!guest && <Link className={`hl ${pathname === '/crop-doctor' ? 'active' : ''}`} to="/crop-doctor"><Icon name="sparkle" size={16} />Crop Doctor</Link>}
-            <Link className={pathname === '/nursery' ? 'active' : ''} to="/nursery"><Icon name="sprout" size={16} />Nursery</Link>
-            <Link className={pathname === '/rentals' ? 'active' : ''} to="/rentals"><Icon name="tractor" size={16} />Rentals</Link>
-            <Link className={here === '/products?sort=discount' ? 'active' : ''} to="/products?sort=discount"><Icon name="tag" size={16} />Deals</Link>
-            <Link className={here === '/products?flag=new' ? 'active' : ''} to="/products?flag=new"><Icon name="sparkle" size={16} />New arrivals</Link>
-            <Link className={here === '/products?flag=best' ? 'active' : ''} to="/products?flag=best"><Icon name="flame" size={16} />Best sellers</Link>
-            {!guest && !isAdmin && <Link className={pathname === '/market' ? 'active' : ''} to="/market"><Icon name="box" size={16} />Farm-to-Market</Link>}
-            {!guest && <Link className={pathname === '/learn' ? 'active' : ''} to="/learn"><Icon name="book" size={16} />{t('nav.learn')}</Link>}
+            {!guest && <Link style={tone('#b7791f')} className={pathname === '/crops' ? 'active' : ''} to="/crops"><Icon name="paddy" size={18} />{t('nav.shopByCrop')}</Link>}
+            {!guest && <Link style={tone('#e11d48')} className={pathname === '/crop-assistant' ? 'active' : ''} to="/crop-assistant"><Icon name="pulse" size={18} />{t('nav.assistant')}</Link>}
+            {!guest && <Link style={tone('#7c3aed')} className={pathname === '/crop-doctor' ? 'active' : ''} to="/crop-doctor"><Icon name="sparkle" size={18} />Crop Doctor<b className="nav-tag">AI</b></Link>}
+            <Link style={tone('#16a34a')} className={pathname === '/nursery' ? 'active' : ''} to="/nursery"><Icon name="sprout" size={18} />Nursery</Link>
+            <Link style={tone('#0891b2')} className={pathname.startsWith('/store') ? 'active' : ''} to="/stores"><Icon name="home" size={18} />Stores</Link>
+            <Link style={tone('#15803d')} className={pathname === '/schemes' ? 'active' : ''} to="/schemes"><Icon name="shield" size={18} />Govt schemes</Link>
+            <Link style={tone('#9a5b13')} className={pathname === '/rentals' ? 'active' : ''} to="/rentals"><Icon name="tractor" size={18} />Rentals</Link>
+            <Link style={tone('#db2777')} className={here === '/products?sort=discount' ? 'active' : ''} to="/products?sort=discount"><Icon name="tag" size={18} />Deals<b className="nav-tag pulse" aria-hidden="true">%</b></Link>
+            <Link style={tone('#0d9488')} className={here === '/products?flag=new' ? 'active' : ''} to="/products?flag=new"><Icon name="bell" size={18} />New arrivals</Link>
+            <Link style={tone('#ea580c')} className={here === '/products?flag=best' ? 'active' : ''} to="/products?flag=best"><Icon name="flame" size={18} />Best sellers</Link>
+            {!guest && !isAdmin && <Link style={tone('#4f46e5')} className={pathname === '/market' ? 'active' : ''} to="/market"><Icon name="box" size={18} />Farm-to-Market</Link>}
+            {!guest && <Link style={tone('#2563eb')} className={pathname === '/learn' ? 'active' : ''} to="/learn"><Icon name="book" size={18} />{t('nav.learn')}</Link>}
           </div>
         </nav>
         <div className="progress" style={{ '--p': p }} aria-hidden="true" />
@@ -156,9 +166,9 @@ export default function Layout() {
             <div>
               <Logo light />
               <p style={{ maxWidth: 320 }}>Farm inputs delivered to your doorstep. Genuine brands, clear safety information and farmer-first support in every language.</p>
-              <p style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Icon name="headset" size={18} /> Call or WhatsApp support, 7 days</p>
+              <p style={{ display: 'flex', gap: 8, alignItems: 'center' }}><Icon name="headset" size={18} /> <span>Call or WhatsApp support, 7 days: <a href={SUPPORT_TEL}>+91 {SUPPORT_PHONE}</a></span></p>
             </div>
-            <div><h4>Shop</h4>{cats.slice(0, 6).map((c) => <Link key={c.slug} to={`/products?category=${c.slug}`}>{c.name}</Link>)}<Link to="/rentals">Equipment rental</Link></div>
+            <div><h4>Shop</h4>{cats.slice(0, 6).map((c) => <Link key={c.slug} to={`/products?category=${c.slug}`}>{c.name}</Link>)}<Link to="/rentals">Equipment rental</Link><Link to="/stores">Supplier stores</Link><Link to="/schemes">Government schemes</Link></div>
             <div><h4>Help</h4><Link to="/learn">Farmer education</Link>{!guest && <Link to="/crop-doctor">AI Crop Doctor</Link>}{!guest && <Link to="/ask-ai">Ask KrishMitra AI</Link>}{!guest && <Link to="/crop-assistant">Crop Health Assistant</Link>}<Link to={guest ? "/login?next=/account" : "/account"}>Track order</Link><Link to={guest ? "/login?next=/account" : "/account"}>Returns & refunds</Link></div>
             <div><h4>Company</h4><a href="#main">About us</a><a href="#main">Licences & compliance</a><a href="#main">Privacy policy</a><Link to="/credits">Photo credits</Link>{isAdmin && <Link to="/admin">Admin</Link>}</div>
           </div>

@@ -5,6 +5,7 @@ import { useApp } from '../lib/store'
 import { NURSERY_CATS, NURSERY_DISTRICTS, PLANTS, PLANT_TYPES, plantImage, toCartProduct } from '../data/nursery'
 import { Field, Modal } from '../components/ui'
 import { WHATSAPP_NUMBER } from '../components/WhatsAppButton'
+import CallOption from '../components/CallOption'
 import Icon from '../components/Icon'
 import './nursery.css'
 
@@ -114,6 +115,7 @@ function QuoteModal({ onClose }) {
         </div>
         <button className="ny-btn wide" type="submit">Send on WhatsApp</button>
       </form>
+      <CallOption title="Prefer to order by phone?" />
     </Modal>
   )
 }

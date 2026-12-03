@@ -5,6 +5,8 @@ import { call, inr } from '../lib/api'
 import { useApp } from '../lib/store'
 import { Empty, Field, Modal, SectionHead, Stars } from '../components/ui'
 import Icon from '../components/Icon'
+import CallOption from '../components/CallOption'
+import { SUPPORT_PHONE } from '../components/WhatsAppButton'
 
 // Starter catalogue. The live list comes from the API (managed in the admin panel); this copy is only the offline fallback.
 export const EQUIPMENT = [
@@ -65,9 +67,18 @@ export function useRentals() {
 
 const todayIso = () => new Date().toISOString().slice(0, 10)
 
+// Who to ring about a piece of equipment: the supplier who owns it, otherwise marketplace support.
+export function useRentalContact(item) {
+  const slug = item?.store?.slug
+  const { data: stores = [] } = useQuery({ queryKey: ['stores'], queryFn: () => call('/stores'), enabled: !!slug })
+  const store = slug ? stores.find((s) => s.slug === slug) : null
+  return { phone: store?.phone, who: store?.name }
+}
+
 export function BookingForm({ item, onClose }) {
   const { user, toast } = useApp()
   const qc = useQueryClient()
+  const contact = useRentalContact(item)
   const [f, setF] = useState({ from: '', to: '', pincode: '', name: user?.name || '', phone: user?.phone || '' })
   const [err, setErr] = useState('')
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -100,6 +111,7 @@ export function BookingForm({ item, onClose }) {
         {err && <div className="err" role="alert">{err}</div>}
         <button className="btn" disabled={mut.isPending}>{mut.isPending ? 'Sending…' : 'Request booking'}</button>
       </form>
+      <CallOption {...contact} />
     </Modal>
   )
 }
@@ -114,13 +126,15 @@ export default function Rentals() {
     <div className="container section">
       <SectionHead eyebrow="Farm machinery" title="Equipment for rent" />
       <p className="muted" style={{ marginTop: -12, marginBottom: 24 }}>Rent tractors, tillers, sprayers and harvesters by the day. Delivery and pickup arranged at your village. Demo rates — final pricing is confirmed on call.</p>
+      <CallOption />
       <div className="grid g-3">
         {isLoading && [0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ minHeight: 280 }} />)}
         {items.map((it) => (
           <Link key={it.id} to={`/rentals/${it.id}`} className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div className="ib"><Icon name={it.icon} size={30} /></div>
             <h3 style={{ margin: 0 }}>{it.name}</h3>
-            <Stars v={it.rating} n={it.reviews} />
+            {it.store && <span className="muted">From {it.store.name}</span>}
+            {it.reviews > 0 && <Stars v={it.rating} n={it.reviews} />}
             <p className="muted" style={{ margin: 0, flex: 1 }}>{it.desc}</p>
             <div className="pline"><span className="price">{inr(it.rate)}</span><span className="muted">/{it.unit}</span></div>
             <div className="muted" style={{ fontSize: '.85rem' }}>Deposit {inr(it.deposit)} (refundable)</div>
@@ -142,6 +156,7 @@ export function RentalDetail() {
   const [picked, setPicked] = useState(false)
   const { data: items = [], isLoading } = useRentals()
   const item = items.find((x) => x.id === id)
+  const contact = useRentalContact(item)
   if (isLoading) return <div className="container pad"><div className="skeleton" style={{ minHeight: 420 }} /></div>
   if (!item) return <div className="container"><Empty icon="search" title="Equipment not found"><Link to="/rentals">Browse rentals</Link></Empty></div>
   const book = () => (user ? setPicked(true) : nav('/login?next=/rentals'))
@@ -159,15 +174,18 @@ export function RentalDetail() {
           )}
         </div>
         <div>
-          <span className="badge">Farm machinery</span>
+          <span className="badge">Farm machinery</span>{item.store && <> <Link className="badge" to={`/store/${item.store.slug}`}>From {item.store.name}</Link></>}
           <h1 style={{ fontSize: 'clamp(1.8rem,3vw,2.5rem)', marginTop: 10 }}>{item.name}</h1>
-          <Stars v={item.rating} n={item.reviews} />
+          {item.reviews > 0 && <Stars v={item.rating} n={item.reviews} />}
           <div style={{ margin: '20px 0' }}>
             <span className="price" style={{ fontSize: '2.2rem' }}>{inr(item.rate)}</span><span className="muted">/{item.unit}</span>
             <div className="muted" style={{ fontSize: '.8rem' }}>Refundable deposit {inr(item.deposit)}</div>
           </div>
           <p>{item.desc}</p>
-          <button className="btn" onClick={book}><Icon name="tractor" size={18} /> Book rental</button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <button className="btn" onClick={book}><Icon name="tractor" size={18} /> Book rental</button>
+            <a className="btn ghost" href={`tel:+91${contact.phone || SUPPORT_PHONE}`}><Icon name="phone" size={18} /> Call to book</a>
+          </div>
         </div>
       </div>
 
@@ -182,10 +200,11 @@ export function RentalDetail() {
 
       <div className="card pad" style={{ marginTop: 16 }}>
         <h3>Reviews</h3>
-        <Stars v={item.rating} n={item.reviews} />
-        {(item.people || []).map(([n, r, t]) => (
+        {item.reviews > 0 ? <Stars v={item.rating} n={item.reviews} /> : <p className="muted">No reviews yet.</p>}
+        {item.people?.length > 0 && !item.store && <p className="muted">Sample reviews for this demo equipment.</p>}
+        {(item.store ? [] : item.people || []).map(([n, r, t]) => (
           <div key={n} style={{ borderTop: '1px solid var(--line)', marginTop: 14, paddingTop: 12 }}>
-            <b>{n}</b> <span className="badge"><Icon name="check" size={12} /> Verified renter</span>
+            <b>{n}</b> <span className="badge">Sample</span>
             <div><Stars v={r} /></div>
             <p style={{ margin: 0 }}>{t}</p>
           </div>

@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from .config import settings
 from .models import User
 from .security import current_user
+from .supplier import visible
 
 LANGS = {"en": "English", "hi": "Hindi", "te": "Telugu", "ta": "Tamil", "kn": "Kannada"}
 IMAGE_TYPES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n\x1a\n": "image/png", b"GIF8": "image/gif"}
@@ -58,7 +59,7 @@ def charge(user: User, cost: int = 1) -> None:
 def catalog_brief(catalog: dict) -> str:
     """Compact, deterministic text of the store catalogue so the model recommends only real products."""
     lines = []
-    for p in sorted(catalog["products"], key=lambda x: x["slug"]):
+    for p in sorted(visible(catalog), key=lambda x: x["slug"]):
         prices = [v["price"] for v in p["variants"]]
         stock = "in stock" if any(v["stock"] > 0 for v in p["variants"]) else "OUT OF STOCK"
         lines.append(f'- {p["slug"]} | {p["name"]} ({p["brand"]}) | {p["category"]} | active: {p["activeIngredient"]} | '
@@ -178,7 +179,7 @@ def offline_match(catalog: dict, text: str, limit: int = 4) -> list[dict]:
     q = _words(text)
     pests = {x["id"]: _words(x["name"]) | _words(x["symptoms"]) for x in catalog["pests"]}
     scored = []
-    for p in catalog["products"]:
+    for p in visible(catalog):
         if not any(v["stock"] > 0 for v in p["variants"]):
             continue
         score = 3 * sum(1 for pid in p["pests"] if q & pests.get(pid, set()))
@@ -202,7 +203,7 @@ class ChatIn(BaseModel):
 
 def build_router(catalog: dict) -> APIRouter:
     router = APIRouter(prefix="/api/ai", tags=["ai"])
-    by_slug = lambda: {p["slug"]: p for p in catalog["products"]}  # catalogue is edited live by admins, so look up fresh
+    by_slug = lambda: {p["slug"]: p for p in visible(catalog)}  # catalogue is edited live by admins, so look up fresh
 
     def products_for(slugs: list[str]) -> list[dict]:
         idx, seen, out = by_slug(), set(), []

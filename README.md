@@ -71,6 +71,23 @@ A separate shell with an icon sidebar and top bar. Customers can't open it, and 
 - **Rentals:** equipment (add, edit, show or hide, delete) and bookings (requested → confirmed → on rent → returned, or cancelled).
 - **Products, Inventory, Coupons, Visit requests, Feedback, Users & roles:** each with a search bar.
 
+### Supplier stores
+- **Becoming a supplier:** a signed-in customer applies at `/sell` (or an admin assigns the Supplier role). A new store is private until an admin approves it.
+- **Store types:** agricultural shop, nursery or equipment provider. The type decides the categories, storefront tabs and actions (bulk sapling orders for nurseries, day rentals with an availability calendar for equipment).
+- **Storefronts:** `/stores` lists live suppliers and `/store/<slug>` shows one: banner, verification, policies, tabs, search, price filter, sorting, pages, follow, WhatsApp and call, bulk quotation, reviews from buyers with a delivered order, and complaints. Both are public.
+- **Supplier panel (`/supplier`):** profile, logo and banner, products, inventory, orders (accept, reject, ship, deliver), bulk enquiries and quotations, rentals and bookings, reviews and documents. Every supplier request is limited to that supplier's own store.
+- **Admin (`/admin/suppliers`):** approve, reject or suspend stores, check documents, verify and feature stores, set commission, approve regulated listings, follow supplier orders and answer complaints.
+- **Customers:** `/requests` shows their enquiries and complaints; orders show each supplier's status.
+- Code: `backend/app/supplier.py` and `backend/app/marketplace.py`.
+- Not included: payment gateway, supplier payouts, cloud file storage (images and documents are stored as data URLs), and turning an accepted quotation into an order.
+
+### Government-supported distribution (`/schemes`)
+- Horticulture programmes and subsidies by state and kind of support, each with its official source and the date it was checked. The department decides eligibility; the site does not.
+- Accredited nurseries: listed only after an admin verifies the nursery's accreditation document and records the authority and reference. It drops off if the date passes, the document is rejected, the store is suspended or the nursery is renamed. Demo stores can't be marked.
+- Admin: `/admin/suppliers` → Government schemes to add, edit or hide programmes; the Accreditation button on a nursery's row.
+- The starting entries were taken from the linked official documents on 2026-12-03. Rates change, so recheck them regularly.
+- Code: `backend/app/schemes.py`.
+
 ### Admin dashboard (legacy notes)
 - Product CRUD and per-variant stock updates.
 - Coupon management (percent or flat, minimum order, active flag, expiry).
@@ -215,6 +232,10 @@ Seeded on first startup (`backend/app/seed.py`). The login page also reads them 
 | Customer | `farmer@agrimart.demo` | 9876543210 | `Farmer@123` |
 | Customer | `lakshmi@agrimart.demo` | 9123456780 | `Farmer@123` |
 | Admin | `admin@agrimart.demo` | 9000000000 | `Admin@123` |
+| Supplier (Green Valley Agro) | `greenvalley@agrimart.demo` | 9000011111 | `Supplier@123` |
+| Supplier (Deccan Farm Tools) | `deccan@agrimart.demo` | 9000022222 | `Supplier@123` |
+| Supplier (Sri Lakshmi Nursery) | `nursery@agrimart.demo` | 9000033333 | `Supplier@123` |
+| Supplier (Godavari Equipment) | `equipment@agrimart.demo` | 9000044444 | `Supplier@123` |
 
 **Mobile OTP login:** enter any valid 10-digit Indian mobile number (starting 6–9). The demo code is always **`1234`**. An unknown number creates a new customer account.
 

@@ -12,9 +12,13 @@ from sqlalchemy.orm import Session
 from .ai import build_router as build_ai_router
 from .config import settings
 from .db import Base, SessionLocal, add_missing_columns, engine, get_db
-from .models import ActivityLog, BuyerProfile, Coupon, MarketOffer, Order, OrderFeedback, ProduceListing, RentalBooking, RentalItem, User, VisitRequest
+from .models import ActivityLog, BuyerProfile, Coupon, MarketOffer, Order, OrderFeedback, ProduceListing, RentalBooking, RentalItem, SupplierStore, User, VisitRequest
+from .marketplace import (build_router as build_marketplace_router, create_supplier_orders, follow_admin_status,
+                          plan_supplier_orders, supplier_order_summaries)
+from .schemes import build_router as build_schemes_router, seed_schemes
+from .supplier import build_router as build_supplier_router, decorate, is_live, sync_store_products, visible
 from .security import admin_user, current_user, decode, hash_password, tokens_for, verify_password
-from .seed import DEMO_USERS, seed, seed_demo_market, seed_demo_orders, seed_demo_rentals, seed_rentals
+from .seed import DEMO_USERS, seed, seed_demo_market, seed_demo_orders, seed_demo_rentals, seed_demo_stores, seed_rentals
 
 
 @asynccontextmanager
@@ -24,9 +28,11 @@ async def lifespan(_: FastAPI):
     with SessionLocal() as db:
         seed(db)
         seed_rentals(db)
+        seed_demo_stores(db)
         seed_demo_orders(db)
         seed_demo_rentals(db)
         seed_demo_market(db)
+        seed_schemes(db)
     yield
 
 
@@ -206,15 +212,17 @@ class OrderIn(BaseModel):
 @app.get("/api/orders")
 def my_orders(user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = db.query(Order).filter_by(user_id=user.id).order_by(Order.created_at.desc()).all()
-    return [order_out(o) for o in rows]
+    return [{**order_out(o), "suppliers": supplier_order_summaries(db, o.id)} for o in rows]
 
 
 @app.post("/api/orders", status_code=201)
 def place_order(body: OrderIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    plan = plan_supplier_orders(CATALOG, body.items)  # raises before anything is saved
     o = Order(number=f"AGM-{secrets.token_hex(4).upper()}", user_id=user.id, total=body.total, items=body.items, address=body.address,
               payment=body.payment, delivery=body.delivery, coupon=body.coupon)
     db.add(o)
     db.commit()
+    create_supplier_orders(db, o, plan)
     return order_out(o)
 
 
@@ -238,6 +246,7 @@ def admin_set_order_status(number: str, body: StatusIn, admin: User = Depends(ad
     old, o.status = o.status, body.status
     db.commit()
     if old != body.status:
+        follow_admin_status(CATALOG, save_catalog, db, o)
         log_action(db, admin, "order_status", f"Order {number}: {old} → {body.status}")
     return {**order_out(o), "customer": o.user.name}
 
@@ -331,10 +340,10 @@ def catalog_list(name: str):
 @app.get("/api/catalog/products/search")
 def product_search(category: str | None = None, crop: str | None = None, brands: str | None = None, q: str | None = None,
                    min: int | None = None, max: int | None = None, rating: float | None = None, in_stock: bool = False,
-                   flag: str | None = None, sort: str | None = None):
+                   flag: str | None = None, sort: str | None = None, db: Session = Depends(get_db)):
     brand_set = set(brands.split(",")) if brands else set()
     out = []
-    for p in CATALOG["products"]:
+    for p in decorate(visible(CATALOG), db):
         price = _min_price(p)
         hay = f"{p['name']} {p['brand']} {p['activeIngredient']} {p['category']} {' '.join(p['crops'])}".lower()
         if category and p["category"] != category: continue
@@ -357,10 +366,10 @@ def product_search(category: str | None = None, crop: str | None = None, brands:
 
 
 @app.get("/api/catalog/products/{slug}")
-def product_detail(slug: str):
-    for p in CATALOG["products"]:
+def product_detail(slug: str, db: Session = Depends(get_db)):
+    for p in visible(CATALOG):
         if p["slug"] == slug:
-            return p
+            return decorate([p], db)[0]
     raise HTTPException(404, "Product not found")
 
 
@@ -460,7 +469,8 @@ BLOCKING = ("requested", "confirmed", "active")  # statuses that hold a unit of 
 
 def rental_out(r: RentalItem, booked: int | None = None) -> dict:
     out = {"id": r.slug, "name": r.name, "icon": r.icon, "unit": r.unit, "rate": r.rate, "deposit": r.deposit, "units": r.units, "active": r.active,
-           "rating": r.rating, "reviews": r.reviews, "images": r.images or [], "desc": r.description, "details": r.details, "specs": r.specs or [], "people": r.people or []}
+           "rating": r.rating, "reviews": r.reviews, "images": r.images or [], "desc": r.description, "details": r.details, "specs": r.specs or [], "people": r.people or [],
+           "store": {"slug": r.store.slug, "name": r.store.name} if r.store else None}
     if booked is not None:
         out["open_bookings"] = booked
     return out
@@ -472,15 +482,20 @@ def booking_out(b: RentalBooking) -> dict:
             "created_at": b.created_at.isoformat(), "customer": b.user.name}
 
 
+def rentable(r: RentalItem | None) -> bool:
+    """Switched on, and (for a supplier's listing) the store is open to the public."""
+    return bool(r and r.active and (r.store_id is None or (r.store and is_live(r.store))))
+
+
 @app.get("/api/rentals")
 def list_rentals(db: Session = Depends(get_db)):
-    return [rental_out(r) for r in db.query(RentalItem).filter_by(active=True).order_by(RentalItem.id).all()]
+    return [rental_out(r) for r in db.query(RentalItem).filter_by(active=True).order_by(RentalItem.id).all() if rentable(r)]
 
 
 @app.get("/api/rentals/{slug}")
 def get_rental(slug: str, db: Session = Depends(get_db)):
     r = db.query(RentalItem).filter_by(slug=slug, active=True).first()
-    if not r:
+    if not rentable(r):
         raise HTTPException(404, "Equipment not found")
     return rental_out(r)
 
@@ -510,7 +525,7 @@ def create_booking(body: BookingIn, user: User = Depends(current_user), db: Sess
     if days > 60:
         raise HTTPException(422, "Rentals longer than 60 days need a call with our team")
     item = db.query(RentalItem).filter_by(slug=body.item, active=True).first()
-    if not item:
+    if not rentable(item):
         raise HTTPException(404, "Equipment not found")
     clash = [b for b in db.query(RentalBooking).filter(RentalBooking.item_id == item.id, RentalBooking.status.in_(BLOCKING)).all()
              if b.start_date <= body.end_date and b.end_date >= body.start_date]
@@ -1041,6 +1056,12 @@ def admin_update_stock(slug: str, sku: str, body: StockIn, admin: User = Depends
     raise HTTPException(404, "Variant not found")
 
 
+# ---------- Supplier storefronts ----------
+app.include_router(build_supplier_router(CATALOG, save_catalog, slugify, log_action, rental_out))
+app.include_router(build_marketplace_router(CATALOG, save_catalog, slugify, log_action, rental_out, booking_out))
+app.include_router(build_schemes_router(CATALOG, log_action))
+
+
 # ---------- Admin: users, roles & activity log ----------
 ROLES = ["customer", "admin", "inventory_manager", "sales_manager", "support_agent", "warehouse_staff", "supplier"]
 
@@ -1070,6 +1091,10 @@ def admin_set_role(user_id: int, body: RoleIn, admin: User = Depends(admin_user)
     old = target.role
     target.role = body.role
     db.commit()
+    store = db.query(SupplierStore).filter_by(user_id=target.id).first()
+    if store:  # products are only on sale while the owner is a supplier
+        sync_store_products(CATALOG, store, target.role)
+        save_catalog()
     log_action(db, admin, "role_change", f"Changed {target.name}'s role: {old} → {body.role}")
     return user_out(target)
 

@@ -12,6 +12,7 @@ export const ADMIN_NAV = [
   ['/admin/orders', 'Orders', 'receipt'],
   ['/admin/rentals', 'Rentals', 'tractor'],
   ['/admin/market', 'Farm-to-Market', 'paddy'],
+  ['/admin/suppliers', 'Suppliers', 'truck'],
   ['/admin/products', 'Products', 'box'],
   ['/admin/inventory', 'Inventory', 'flask'],
   ['/admin/coupons', 'Coupons', 'tag'],

@@ -1,0 +1,26 @@
+/* Supplier panel and the admin's supplier screens. Storefront styles are in store.css. */
+.sup-form{display:grid;gap:14px;margin-top:12px}
+.sup-form textarea{width:100%;min-height:0;resize:vertical}
+.sup-narrow{max-width:760px}
+.sup-gap{margin-top:18px}.sup-gap h3{margin-top:0}
+.sup-locked{margin-bottom:16px}
+.sup-thumb{width:40px;height:40px;border-radius:8px;display:block;overflow:hidden}.sup-thumb>*{width:100%;height:100%;object-fit:cover;display:block}
+.modal .sup-form{clear:both;padding-top:6px}
+.sup-actions{white-space:nowrap}.sup-actions .btn+.btn{margin-left:6px}
+.sup-packs,.sup-chips{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px 14px;margin:0;min-width:0}
+.sup-packs legend,.sup-chips legend{font-weight:600;font-size:.86rem;padding:0 6px}
+.sup-pack{display:grid;grid-template-columns:1.1fr 1fr 1fr .9fr 1.2fr auto;gap:8px;align-items:end;margin-bottom:10px}
+.sup-pack label{font-size:.76rem;font-weight:600;color:var(--muted);min-width:0}
+.sup-pack input{width:100%;min-height:42px;margin-top:3px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;color:var(--ink);background:#fafafa}
+.sup-pack .btn{min-height:42px}
+.sup-chips{display:flex;flex-wrap:wrap;gap:8px}
+.sup-chips button{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:6px 13px;font:inherit;font-size:.83rem;font-weight:600;cursor:pointer;text-transform:capitalize}
+.sup-chips button.on{background:var(--forest);border-color:var(--forest);color:#fff}
+@media(max-width:640px){.sup-pack{grid-template-columns:1fr 1fr 1fr;border-bottom:1px dashed var(--line);padding-bottom:10px}}
+.sup-check{display:flex;align-items:center;gap:9px;font-weight:600;font-size:.9rem}
+.sup-check input{width:18px;height:18px;flex:none}
+.sup-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.sup-tabs button{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 15px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
+.sup-tabs button.on{background:var(--forest);border-color:var(--forest);color:#fff}
+td.sup-wrap{white-space:normal;min-width:240px}
+td.sup-wrap .btn{margin:0 6px 6px 0}

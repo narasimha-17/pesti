@@ -81,7 +81,8 @@ export const api = {
     else if (f.flag === 'best') list = [...list].sort((a, b) => b.sold - a.sold)
     return wait(list)
   },
-  product: (slug) => call(`/catalog/products/${slug}`).catch(() => products.find((p) => p.slug === slug) || null),
+  // "Not found" from the server is final (e.g. a suspended supplier's product); sample data is only for an unreachable server.
+  product: (slug) => call(`/catalog/products/${slug}`).catch((e) => (e.message === 'Product not found' ? null : products.find((p) => p.slug === slug) || null)),
   related(p) { return wait(products.filter((x) => x.id !== p.id && (x.category === p.category || x.crops.some((c) => p.crops.includes(c)))).slice(0, 4), 100) },
   suggest(q) {
     q = q.trim()

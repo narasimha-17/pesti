@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api, call, inr } from '../lib/api'
-import { products } from '../data/mock'
 import { useApp } from '../lib/store'
 import { languages } from '../lib/i18n'
 import { Avatar, Empty, Field, ProductCard } from '../components/ui'
 import FeedbackModal, { useFeedback } from '../components/FeedbackModal'
 import Icon from '../components/Icon'
+import CallOption from '../components/CallOption'
 
 const STATUS = { delivered: 'badge', shipped: 'badge warn', confirmed: 'badge warn', placed: 'badge warn', cancelled: 'badge red' }
 const RENTAL_LABEL = { requested: 'Requested', confirmed: 'Confirmed', active: 'On rent', returned: 'Returned', cancelled: 'Cancelled' }
@@ -107,6 +107,8 @@ export default function Account() {
   const [sp, setSp] = useSearchParams()
   const tab = sp.get('tab') || 'orders'
   const { data: orders = [] } = useQuery({ queryKey: ['orders'], queryFn: api.orders })
+  // The live catalogue, so saved supplier products show up too.
+  const { data: products = [] } = useQuery({ queryKey: ['products', 'all'], queryFn: () => api.products(), enabled: tab === 'wishlist' })
   const { data: bookings = [] } = useQuery({ queryKey: ['my-rentals'], queryFn: () => call('/rental-bookings'), enabled: tab === 'rentals' })
   if (!user) return <div className="container"><Empty icon="lock" title="Please log in"><Link className="btn" style={{ marginTop: 16 }} to="/login">Login</Link></Empty></div>
   const placed = sp.get('placed')
@@ -139,6 +141,7 @@ export default function Account() {
               <article className="card pad ord" key={o.number}>
                 <div className="ord-top"><div><b>{o.number}</b><small>{o.date}</small></div><span className={STATUS[o.status]}>{STATUS_LABEL[o.status] || o.status}</span><strong>{inr(o.total)}</strong></div>
                 <ul>{(o.items || []).map((it, n) => <li key={n}><span>{it.name} <small>· {it.pack}</small></span><span>× {it.qty}</span></li>)}</ul>
+                {o.suppliers?.length > 0 && <p className="muted">{o.suppliers.map((s) => <span key={s.store} style={{ display: 'block' }}><Link to={`/store/${s.store}`}>{s.name}</Link>: {s.status === 'new' ? 'waiting to accept' : s.status}{s.note ? ` (${s.note})` : ''}</span>)}</p>}
                 <div className="ord-act">
                   {o.status === 'delivered'
                     ? <button className="btn sm" onClick={() => setRate(o)}><Icon name="star" size={15} fill /> {fb[o.number] ? `Your rating: ${fb[o.number].rating}/5 · Edit` : 'Give feedback'}</button>
@@ -150,6 +153,7 @@ export default function Account() {
             ))}</div>
           ) : <Empty icon="box" title="No orders yet"><Link className="btn" style={{ marginTop: 16 }} to="/products">Start shopping</Link></Empty>)}
           {rate && <FeedbackModal order={rate} existing={fb[rate.number]} onClose={() => setRate(null)} />}
+          {tab === 'rentals' && <CallOption title="Need help with a booking?" />}
           {tab === 'rentals' && (bookings.length ? (
             <div className="ord-list">{bookings.map((b) => (
               <article className="card pad ord" key={b.number}>

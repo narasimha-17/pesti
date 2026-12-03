@@ -6,7 +6,7 @@ import { useApp } from '../lib/store'
 import { MicIcon, useVoice } from '../lib/voice.jsx'
 import { ProductCard } from './ui'
 import Icon from './Icon'
-import { WHATSAPP_MESSAGE, WHATSAPP_NUMBER, WhatsAppIcon } from './WhatsAppButton'
+import { SUPPORT_PHONE, SUPPORT_TEL, WHATSAPP_MESSAGE, WHATSAPP_NUMBER, WhatsAppIcon } from './WhatsAppButton'
 import '../pages/ai.css'
 
 const PAGES = {
@@ -139,7 +139,7 @@ function Guide({ onClose }) {
   )
 }
 
-// Floating helper on every store page: hover (or tap) the KrishMitra button for the guide, Ask AI and WhatsApp.
+// Floating helper on every store page: hover (or tap) the KrishMitra button for the guide, Ask AI, WhatsApp and call.
 // The full-page assistant at /ask-ai replaces the chat drawer there.
 export default function AiChatWidget() {
   const [panel, setPanel] = useState(null) // null | 'chat' | 'guide'
@@ -170,8 +170,9 @@ export default function AiChatWidget() {
               ? <button role="menuitem" onClick={() => pick('chat')}><span className="hub-ic a"><Icon name="sparkle" size={18} /></span><span className="hub-lab">Ask AI</span><i className="hub-go"><Icon name="arrow" size={14} /></i></button>
               : <Link role="menuitem" to="/crop-doctor"><span className="hub-ic a"><Icon name="leaf" size={18} /></span><span className="hub-lab">Crop Doctor</span><i className="hub-go"><Icon name="arrow" size={14} /></i></Link>}
             <a role="menuitem" href={wa} target="_blank" rel="noopener noreferrer"><span className="hub-ic w"><WhatsAppIcon size={18} /></span><span className="hub-lab">WhatsApp</span><i className="hub-go"><Icon name="arrow" size={14} /></i></a>
+            <a role="menuitem" href={SUPPORT_TEL} title={`Call +91 ${SUPPORT_PHONE}`}><span className="hub-ic c"><Icon name="phone" size={18} /></span><span className="hub-lab">Call us</span><i className="hub-go"><Icon name="arrow" size={14} /></i></a>
           </div>
-          <button className="hub-btn" onClick={() => setMenu((v) => !v)} aria-label="Help: guide, Ask AI and WhatsApp" aria-haspopup="menu" aria-expanded={menu}>
+          <button className="hub-btn" onClick={() => setMenu((v) => !v)} aria-label="Help: guide, Ask AI, WhatsApp and call" aria-haspopup="menu" aria-expanded={menu}>
             <span className="hub-man"><img src="/img/krishmitra-mark.png" alt="" width="32" height="26" draggable="false" /></span><span className="hub-x"><Icon name="x" size={24} /></span><i className="hub-dot" />
           </button>
         </div>

@@ -4,6 +4,7 @@ import { api } from '../lib/api'
 import { useApp } from '../lib/store'
 import { Empty, Field, Modal, ProductCard, Skeletons } from '../components/ui'
 import Icon from '../components/Icon'
+import CallOption from '../components/CallOption'
 import { crops, pests, stages } from '../data/mock'
 import { photo } from '../lib/photos'
 import { Link } from 'react-router-dom'
@@ -36,6 +37,7 @@ export function VisitRequestForm({ crop, cropName, onClose }) {
         {err && <div className="err" role="alert">{err}</div>}
         <button className="btn" disabled={mut.isPending}>{mut.isPending ? 'Sending…' : 'Send request'}</button>
       </form>
+      <CallOption />
     </Modal>
   )
 }

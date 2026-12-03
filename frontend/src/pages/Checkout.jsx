@@ -157,7 +157,7 @@ export default function Checkout() {
 
   const place = async () => {
     try {
-      const o = await call('/orders', { items: items.map((l) => ({ name: l.product.name, pack: l.variant.pack, qty: l.qty, price: l.variant.price })), address: addr, total: t.total, payment: PAYMENTS.find((x) => x[0] === pay)[1], delivery: ship, coupon: t.discount > 0 ? coupon : null })
+      const o = await call('/orders', { items: items.map((l) => ({ name: l.product.name, pack: l.variant.pack, qty: l.qty, price: l.variant.price, variantId: l.variant.id })), address: addr, total: t.total, payment: PAYMENTS.find((x) => x[0] === pay)[1], delivery: ship, coupon: t.discount > 0 ? coupon : null })
       // Card details are validated here only; they are never stored or sent anywhere (no payment gateway in this demo).
       // Keep the full price breakdown for the invoice (the order record itself only stores the total).
       try { localStorage.setItem(`agm_receipt_${o.number}`, JSON.stringify({ subtotal: t.subtotal, discount: t.discount, shipping: t.shipping, tax: t.tax, total: t.total, coupon: t.discount > 0 ? coupon : null, pay: PAYMENTS.find((x) => x[0] === pay)[1], ship, eta: etaDays ? dateIn(etaDays) : null, placedAt: new Date().toISOString() })) } catch { /* private mode */ }

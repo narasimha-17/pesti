@@ -9,7 +9,7 @@ import { BUYER_KEYS, BUYER_TYPES } from '../lib/market'
 import Icon, { Logo } from '../components/Icon'
 import Stat from '../components/Stat'
 import { Butterfly, Cloud, FarmHeroScene, FieldStrip, Plane, SoilBottom, SoilTop, Wave } from '../components/FarmScene'
-import WhatsAppButton from '../components/WhatsAppButton'
+import WhatsAppButton, { SUPPORT_PHONE, SUPPORT_TEL, WHATSAPP_MESSAGE, WHATSAPP_NUMBER } from '../components/WhatsAppButton'
 
 const FEATURES = [
   ['shield', 'Genuine products', 'We buy only from licensed brands and suppliers, and every order comes with an invoice.'],
@@ -17,9 +17,9 @@ const FEATURES = [
   ['book', 'Safe-use guidance', 'Plain guides on reading labels, spraying safely and storing products, in your language.'],
 ]
 const STEPS = [
-  ['paddy', 'Pick your crop', 'Tell us what you grow. We show only the products that suit it.'],
-  ['cart', 'Choose and pay', 'Compare pack sizes and prices. Pay by UPI, card, or on delivery where available.'],
-  ['truck', 'Get it at your village', 'Enter your pincode to see the delivery date and track the order to your door.'],
+  ['paddy', 'Pick your crop', 'Tell us what you grow. We show only the products that suit it.', 'Crop-wise product filters'],
+  ['cart', 'Choose and pay', 'Compare pack sizes and prices. Pay by UPI, card, or on delivery where available.', 'UPI, card or cash on delivery'],
+  ['truck', 'Get it at your village', 'Enter your pincode to see the delivery date and track the order to your door.', 'Delivery date before you pay'],
 ]
 const SELL_STEPS = [['paddy', 'List your produce', 'Add the crop, quantity, grade and your asking price.'], ['bell', 'Receive offers', 'Verified buyers send offers straight to you.'], ['check', 'Agree and sell', 'Accept the best offer. Phone numbers are shared only then.']]
 const FAQ = [
@@ -299,9 +299,20 @@ export default function Landing() {
         <div className="ls-wrap">
           <div className="ls-head ls-head-c rv"><span className="ls-tag">04. Process</span><h2>From your crop to your doorstep</h2><p>No confusing terms. Just choose, order and receive.</p></div>
           <div className="ls-steps rv" style={d(0.1)}>
-            {STEPS.map(([ic, t, dsc], n) => (
-              <div key={t} className="ls-step" style={{ '--i': n }}><span className="ls-num">{n + 1}</span><span className="ls-sic"><Icon name={ic} size={28} /></span><h3>{t}</h3><p>{dsc}</p></div>
+            {STEPS.map(([ic, t, dsc, chip], n) => (
+              <div key={t} className="ls-step" style={{ '--i': n }}>
+                <span className="ls-num" aria-hidden="true">0{n + 1}</span>
+                <span className="ls-sic"><Icon name={ic} size={28} /></span>
+                <small className="ls-stepno">Step {n + 1}</small>
+                <h3>{t}</h3>
+                <p>{dsc}</p>
+                <span className="ls-stepnote"><Icon name="check" size={14} /> {chip}</span>
+              </div>
             ))}
+          </div>
+          <div className="ls-how-cta rv" style={d(0.3)}>
+            <Link to="/register" className="ls-primary">Create free account <Icon name="arrow" size={16} /></Link>
+            <span>Free to join. Browse the store once you sign in.</span>
           </div>
         </div>
       </section>
@@ -324,9 +335,25 @@ export default function Landing() {
 
       {/* ---------- FAQ ---------- */}
       <section className="ls-faq" id="faq">
-        <div className="ls-wrap ls-narrow">
-          <div className="ls-head ls-head-c rv"><span className="ls-tag">06. Questions</span><h2>Common questions</h2></div>
-          {FAQ.map(([q, a], i) => <details key={q} className="rv" style={d(i * 0.07)}><summary>{q}<span aria-hidden="true" /></summary><p>{a}</p></details>)}
+        <div className="ls-wrap ls-faq-grid">
+          <aside className="ls-faq-side rv">
+            <div className="ls-head ls-faq-head"><span className="ls-tag">06. Questions</span><h2>Common questions</h2><p>Quick answers about accounts, products, selling and delivery.</p></div>
+            <div className="ls-faq-help">
+              <span className="ls-faq-ic"><Icon name="headset" size={24} /></span>
+              <b>Still have a question?</b>
+              <p>Call or WhatsApp our team, 7 days a week.</p>
+              <a className="ls-primary" href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`} target="_blank" rel="noopener noreferrer">Chat on WhatsApp <Icon name="arrow" size={16} /></a>
+              <a className="ls-call" href={SUPPORT_TEL}><Icon name="phone" size={16} /> Call +91 {SUPPORT_PHONE}</a>
+            </div>
+          </aside>
+          <div className="ls-faq-list">
+            {FAQ.map(([q, a], i) => (
+              <details key={q} name="faq" open={i === 0} className="rv" style={d(i * 0.07)}>
+                <summary><em>{String(i + 1).padStart(2, '0')}</em><b>{q}</b><span aria-hidden="true" /></summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 

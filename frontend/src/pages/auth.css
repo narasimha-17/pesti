@@ -1,0 +1,130 @@
+/* Login / register: farm-themed, animated. Prefixed with .auth so it wins over styles.css regardless of load order. */
+
+/* ---- form side ---- */
+/* exactly one screen tall on desktop: no page scroll, the form column scrolls inside itself if it is taller */
+.auth{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.auth .auth-form{position:relative;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(to bottom,#f6fbf0,rgba(246,251,240,0)) bottom/100% 150px no-repeat,repeating-linear-gradient(100deg,transparent 0 22px,rgba(34,160,107,.09) 22px 24px) bottom/100% 150px no-repeat,linear-gradient(180deg,#fff 0%,#f6fbf0 100%)}
+.auth .auth-side{min-height:0}
+.auth .auth-top,.auth .auth-card{position:relative;z-index:1}
+.auth .auth-eyebrow{display:inline-flex;align-items:center;gap:8px;margin-bottom:10px;padding:6px 14px 6px 10px;border-radius:99px;background:#e8f7dd;color:#14532d;font-weight:800;font-size:.76rem;letter-spacing:.05em;text-transform:uppercase}
+.auth .auth-eyebrow .sp{transform-origin:50% 100%;animation:spGrow 1.2s cubic-bezier(.2,.9,.3,1.3) .2s both,spSway 4s ease-in-out 1.4s infinite}
+@keyframes spGrow{from{transform:scale(0) rotate(-20deg)}}
+@keyframes spSway{50%{transform:rotate(7deg)}}
+.auth .auth-card h1{letter-spacing:-.02em}
+.auth .auth-card .btn.block{border:0;border-radius:16px;background:linear-gradient(135deg,#22a06b,#0b3b24);color:#fff;text-transform:none;letter-spacing:0;font-size:1rem;font-weight:800;box-shadow:0 16px 26px -14px rgba(11,59,36,.8);position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.auth .auth-card .btn.block:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 20px 30px -14px rgba(11,59,36,.9)}
+.auth .auth-card .btn.block::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-130%);animation:authSheen 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes authSheen{60%,100%{transform:translateX(130%)}}
+.auth .auth-card .btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.auth .auth-card .btn.ghost::after{display:none}
+
+/* ---- side panel: dawn sky + scene ---- */
+.auth .auth-side{background:linear-gradient(180deg,#05241b 0%,#0a3f30 34%,#177a50 55%,#7dc65a 66%,#f4d36b 74%,#f0b94a 77%,#0f5a36 77.1%);isolation:isolate}
+.auth .auth-side::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(520px 260px at 50% 68%,rgba(255,226,140,.45),transparent 70%);animation:dawn 7s ease-in-out infinite alternate}
+@keyframes dawn{to{opacity:.55}}
+.auth .side-scene{z-index:1;height:62%;opacity:1}
+.auth .side-scene .fs{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:none;mask-image:none}
+.auth .side-copy{z-index:3}
+.auth .side-copy h2{text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.auth .auth-side .float{z-index:4}
+.auth .auth-side .f1{top:auto;bottom:39%;right:6%;left:auto}
+.auth .auth-side .f2{bottom:6%;left:6%;right:auto;animation:bob 5s ease-in-out infinite,tipIn .5s ease both}
+@keyframes tipIn{from{opacity:0;translate:0 10px}}
+
+/* scene animation */
+.fs{display:block;overflow:visible}
+.fs-sun{transform-box:fill-box;transform-origin:center;animation:sunUp 5s cubic-bezier(.2,.8,.2,1) both,sunPulse 6s ease-in-out 5s infinite}
+@keyframes sunUp{from{transform:translateY(90px);opacity:0}}
+@keyframes sunPulse{50%{transform:scale(1.06)}}
+.fs-cloud{animation:cloud 70s linear infinite}
+.fs-cloud.c2{animation-duration:95s;animation-delay:-40s}
+@keyframes cloud{from{transform:translateX(-220px)}to{transform:translateX(820px)}}
+.fs-birds{animation:birds 26s linear infinite;transform:translate(-60px,205px)}
+.fs-birds .b{animation:flap .6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes birds{from{transform:translate(-60px,205px)}50%{transform:translate(340px,185px)}to{transform:translate(780px,210px)}}
+@keyframes flap{50%{transform:scaleY(.45)}}
+.fs-rows path{animation:rowflow 2.4s linear infinite}
+@keyframes rowflow{to{stroke-dashoffset:-32}}
+.fs-sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 3.2s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.fs-tractor{animation:drive 24s linear infinite}
+@keyframes drive{from{transform:translateX(-150px)}to{transform:translateX(1180px)}}
+.fs-bob{animation:chug .5s ease-in-out infinite}
+@keyframes chug{50%{transform:translateY(-1.6px)}}
+.fs-wheel{transform-box:fill-box;transform-origin:center;animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* pollen */
+.fs-pollen{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.fs-pollen i{position:absolute;bottom:6%;width:var(--s);height:var(--s);border-radius:50%;background:#e8ffb8;box-shadow:0 0 10px 2px rgba(200,255,120,.6);opacity:0;animation:rise 12s linear infinite}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}100%{transform:translate(26px,-340px);opacity:0}}
+
+/* phone: normal scrolling page, with a slim farm banner above the form instead of the side panel */
+.auth-mob{display:none}
+@media(max-width:900px){
+  .auth{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+  .auth .auth-form{overflow:visible}
+  .auth .auth-mob{display:block;position:relative;height:130px;margin:-20px -20px 14px;overflow:hidden;background:linear-gradient(180deg,#0a3f30 0%,#177a50 45%,#f4d36b 80%)}
+  .auth .auth-mob .fs{position:absolute;inset:0;width:100%;height:100%}
+  .auth .auth-top{margin-bottom:4px}
+}
+
+
+/* ---- compact form so the login fits one screen ---- */
+.auth .auth-form{padding-top:20px;padding-bottom:20px}
+.auth .auth-card{gap:13px;padding-block:12px;max-width:440px}
+.auth .auth-card h1{font-size:1.85rem;margin-bottom:4px}
+.auth .inp input,.auth .csel-btn{height:46px;min-height:46px}
+.auth .method button{padding:9px}
+.auth .af label{margin-bottom:5px}
+.auth .fine{font-size:.72rem;line-height:1.4}
+.auth-switch{margin:0;text-align:center;font-size:.92rem;color:var(--muted)}
+.auth-switch a{color:#14532d;font-weight:800}.auth-switch a:hover{text-decoration:underline}
+.demo-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border:1.5px dashed #b9d8c5;border-radius:14px;background:#f1f9ea}
+.demo-row b{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--moss);margin-right:2px}
+.demo-row button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;background:#fff;font:700 .8rem var(--body);cursor:pointer;color:var(--ink);transition:border-color .15s,background .15s}
+.demo-row button:hover{border-color:var(--leaf);background:#e8f7dd}
+.demo-row button i{font-style:normal;font-weight:700;font-size:.66rem;color:#14532d;background:#d9f1c4;border-radius:99px;padding:1px 7px}
+.af-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.af-row .af{min-width:0}
+.auth .auth-top .link-arrow{white-space:nowrap}
+
+/* ---- create account: its own look. Panel on the left, sunny sowing scene, warm form side ---- */
+.auth.register{grid-template-columns:1.05fr minmax(400px,.95fr)}
+.auth.register .auth-side{order:-1;color:#0b3b24;background:linear-gradient(180deg,#6fc0ec 0%,#a9dcf3 34%,#e3f3e0 58%,#fff0b8 72%,#fff0b8 76.9%,#7a4a2a 77%)}
+.auth.register .auth-side::before{background:radial-gradient(420px 300px at 82% 26%,rgba(255,244,190,.7),transparent 70%)}
+.auth.register .side-copy h2{color:#0b3b24;text-shadow:0 1px 0 rgba(255,255,255,.45)}
+.auth.register .hero-tag{background:rgba(255,255,255,.65);color:#0b3b24;border-color:rgba(11,59,36,.15)}
+.auth.register .hero-tag i{background:#0b3b24;color:#b6f27f}
+.auth.register .auth-form{background:linear-gradient(to bottom,#fffaf0,rgba(255,250,240,0)) bottom/100% 150px no-repeat,repeating-linear-gradient(100deg,transparent 0 22px,rgba(180,120,40,.1) 22px 24px) bottom/100% 150px no-repeat,linear-gradient(180deg,#fff 0%,#fffaf0 100%)}
+.auth.register .auth-eyebrow{background:#fff1c7;color:#7a4a00}
+.auth.register .auth-card .btn.block:not(.ghost){background:linear-gradient(135deg,#f0a92a,#d9731a);box-shadow:0 16px 26px -14px rgba(180,90,10,.85);color:#fff}
+.auth.register .auth-switch a{color:#b4540a}
+.auth.register .auth-card{max-width:480px}
+.reg-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.reg-steps li{display:flex;align-items:center;gap:12px;font-weight:700;color:#0b3b24}
+.reg-steps b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#0b3b24;color:#b6f27f;font-size:.86rem;flex:none}
+.auth.register .auth-side .float{background:rgba(255,255,255,.95)}
+.auth.register .fs-pollen i{background:#fff6b0;box-shadow:0 0 10px 2px rgba(255,220,90,.7)}
+
+/* sowing scene animation */
+.sow-rays{transform-box:fill-box;transform-origin:center;animation:spin 24s linear infinite}
+.sow-sun{animation:sunPulse 6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.sow-cloud{animation:cloudHover 7s ease-in-out infinite;transform-box:fill-box}
+@keyframes cloudHover{50%{transform:translateX(10px)}}
+.sow-drop{animation:fall 1.1s linear infinite;opacity:0}
+@keyframes fall{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(120px);opacity:0}}
+.sow-grow{transform-box:fill-box;transform-origin:50% 100%;animation:growLoop 9s ease-in-out infinite}
+@keyframes growLoop{0%{transform:scale(.05)}38%{transform:scale(1)}86%{transform:scale(1)}100%{transform:scale(.05)}}
+.sow-head{transform-box:fill-box;transform-origin:center;animation:headLoop 9s ease-in-out infinite;animation-delay:inherit}
+@keyframes headLoop{0%,45%{transform:scale(0)}62%,100%{transform:scale(1)}}
+.sow .fs-cloud{animation-duration:80s}
+
+/* ---- phone ---- */
+@media(max-width:900px){
+  .auth.register{grid-template-columns:1fr}
+  .auth.register .auth-mob{background:linear-gradient(180deg,#6fc0ec 0%,#e3f3e0 60%,#fff0b8 80%)}
+  .auth .auth-top .link-arrow{padding:8px 10px}
+  .auth .auth-top .bh{display:none}
+}
+@media(max-width:480px){.af-row{grid-template-columns:1fr}}

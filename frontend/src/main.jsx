@@ -6,6 +6,7 @@ import { AppProvider, useApp } from './lib/store'
 import ErrorBoundary from './components/ErrorBoundary'
 import Layout from './components/Layout'
 import AdminLayout from './components/AdminLayout'
+import SupplierLayout from './components/SupplierLayout'
 import Home from './pages/Home'
 import { initReveal } from './lib/reveal'
 import './styles.css'
@@ -28,6 +29,13 @@ const AdminOrders = lazy(() => import('./pages/AdminOrders'))
 const AdminRentals = lazy(() => import('./pages/AdminRentals'))
 const AdminMarket = lazy(() => import('./pages/AdminMarket'))
 const Market = lazy(() => import('./pages/Market'))
+const Supplier = lazy(() => import('./pages/Supplier'))
+const Stores = lazy(() => import('./pages/Store'))
+const Storefront = lazy(() => import('./pages/Store').then((m) => ({ default: m.Storefront })))
+const Schemes = lazy(() => import('./pages/Schemes'))
+const Sell = lazy(() => import('./pages/Sell'))
+const Requests = lazy(() => import('./pages/Requests'))
+const AdminSuppliers = lazy(() => import('./pages/AdminSuppliers'))
 const Credits = lazy(() => import('./pages/Credits'))
 const Rentals = lazy(() => import('./pages/Rentals'))
 const RentalDetail = lazy(() => import('./pages/Rentals').then((m) => ({ default: m.RentalDetail })))
@@ -70,6 +78,14 @@ function AdminOnly({ children }) {
   return user.role === 'admin' ? children : <Navigate to="/shop" replace />
 }
 
+// The supplier panel is for supplier accounts only.
+function SupplierOnly({ children }) {
+  const { user } = useApp()
+  const { pathname } = useLocation()
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />
+  return user.role === 'supplier' ? children : <Navigate to="/shop" replace />
+}
+
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false } } })
 
 createRoot(document.getElementById('root')).render(
@@ -85,6 +101,9 @@ createRoot(document.getElementById('root')).render(
               <Route path="register" element={<Register />} />
               <Route element={<Layout />}>
                 <Route path="testimonials" element={<GuestOnly><Testimonials /></GuestOnly>} />
+                <Route path="stores" element={<Stores />} />
+                <Route path="store/:slug" element={<Storefront />} />
+                <Route path="schemes" element={<Schemes />} />
               </Route>
               <Route element={<Protected><Layout /></Protected>}>
                 <Route path="shop" element={<Home />} />
@@ -100,6 +119,8 @@ createRoot(document.getElementById('root')).render(
                 <Route path="learn/:slug" element={<LearnArticle />} />
                 <Route path="market" element={<CustomerOnly><Market /></CustomerOnly>} />
                 <Route path="nursery" element={<Nursery />} />
+                <Route path="sell" element={<CustomerOnly><Sell /></CustomerOnly>} />
+                <Route path="requests" element={<CustomerOnly><Requests /></CustomerOnly>} />
                 <Route path="rentals" element={<Rentals />} />
                 <Route path="rentals/:id" element={<RentalDetail />} />
                 <Route path="order/:number" element={<CustomerOnly><OrderConfirmed /></CustomerOnly>} />
@@ -107,11 +128,16 @@ createRoot(document.getElementById('root')).render(
                 <Route path="credits" element={<Credits />} />
                 <Route path="*" element={<div className="container pad"><h1>Page not found</h1></div>} />
               </Route>
+              <Route element={<SupplierOnly><SupplierLayout /></SupplierOnly>}>
+                <Route path="supplier" element={<Supplier />} />
+                <Route path="supplier/:section" element={<Supplier />} />
+              </Route>
               <Route element={<AdminOnly><AdminLayout /></AdminOnly>}>
                 <Route path="admin" element={<AdminDashboard />} />
                 <Route path="admin/orders" element={<AdminOrders />} />
                 <Route path="admin/rentals" element={<AdminRentals />} />
                 <Route path="admin/market" element={<AdminMarket />} />
+                <Route path="admin/suppliers" element={<AdminSuppliers />} />
                 <Route path="admin/:section" element={<Admin />} />
               </Route>
             </Routes>

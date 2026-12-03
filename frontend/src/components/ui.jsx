@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useApp } from '../lib/store'
 import { disc, inr, minVariant } from '../lib/api'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Icon, { ProductArt } from './Icon'
 
 // A styled dropdown that replaces native <select> where the open list needs to look on-brand
@@ -52,13 +53,15 @@ export const Empty = ({ icon = 'sprout', title, children }) => (
 )
 
 export function Modal({ onClose, children, label }) {
-  return (
+  // Rendered on <body>: inside the animated page wrapper a tall dialog would sit under the sticky header.
+  return createPortal(
     <div className="modal-bg" onClick={onClose} role="dialog" aria-modal="true" aria-label={label}>
       <div className="modal" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
         <button className="btn ghost sm" style={{ float: 'right' }} onClick={onClose} autoFocus><Icon name="x" size={16} /> Close</button>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -88,7 +91,7 @@ export function ProductCard({ p, onQuickView, deal }) {
         <Link to={`/product/${p.slug}`} className="pimg" aria-label={p.name}><ProductArt p={p} fit="slice" /></Link>
         {p.isNew && <span className="new-tag">New</span>}
         <button className="wish" onClick={save} aria-label={inWish ? 'Remove from wishlist' : 'Add to wishlist'} aria-pressed={inWish}><Icon name="heart" size={18} fill={inWish} /></button>
-        <span className="rate"><b>{p.rating}</b><Icon name="star" size={12} fill /> <i>|</i> {p.reviews}</span>
+        {p.reviews > 0 && <span className="rate"><b>{p.rating}</b><Icon name="star" size={12} fill /> <i>|</i> {p.reviews}</span>}
       </div>
       <div className="pbody">
         <span className="brand">{p.brand}</span>

@@ -87,6 +87,7 @@ const TONE = {
   insecticides: ['#f97316', '#ffedd5'], fungicides: ['#0e7490', '#cffafe'], herbicides: ['#ca8a04', '#fef9c3'], fertilizers: ['#15803d', '#dcfce7'],
   'bio-pesticides': ['#65a30d', '#ecfccb'], 'growth-promoters': ['#0d9488', '#ccfbf1'], micronutrients: ['#7c3aed', '#ede9fe'], seeds: ['#a16207', '#fef3c7'],
   'crop-protection': ['#1d4ed8', '#dbeafe'], 'farm-equipment': ['#475569', '#e2e8f0'], sprayers: ['#0369a1', '#e0f2fe'], accessories: ['#be123c', '#ffe4e6'],
+  'nursery-plants': ['#16a34a', '#dcfce7'],
 }
 const lines = (name, max = 13) => {
   const out = []; let cur = ''
@@ -109,8 +110,8 @@ function ProductArtSvg({ p, className = '', fit = 'meet' }) {
   let art
   if (p.category === 'sprayers' || p.category === 'farm-equipment') {
     art = <g><circle cx="100" cy="98" r="62" fill="none" stroke={c} strokeOpacity=".25" strokeWidth="2" strokeDasharray="3 6" /><circle cx="100" cy="100" r="48" fill={c} /><circle cx="100" cy="100" r="48" fill="url(#pgloss)" /><g transform="translate(70 70) scale(2.5)" color="#fff"><Icon name={p.category === 'sprayers' ? 'spray' : 'tractor'} size={24} style={{ overflow: 'visible' }} /></g><circle cx="150" cy="56" r="6" fill="#fff" /><circle cx="52" cy="142" r="4" fill={c} opacity=".5" /></g>
-  } else if (p.category === 'accessories') {
-    art = <g><circle cx="100" cy="98" r="62" fill="none" stroke={c} strokeOpacity=".25" strokeWidth="2" strokeDasharray="3 6" /><circle cx="100" cy="100" r="48" fill={c} /><circle cx="100" cy="100" r="48" fill="url(#pgloss)" /><g transform="translate(70 70) scale(2.5)" color="#fff"><Icon name={'glove'} size={24} style={{ overflow: 'visible' }} /></g><circle cx="150" cy="56" r="6" fill="#fff" /><circle cx="52" cy="142" r="4" fill={c} opacity=".5" /></g>
+  } else if (p.category === 'accessories' || p.category === 'nursery-plants') {
+    art = <g><circle cx="100" cy="98" r="62" fill="none" stroke={c} strokeOpacity=".25" strokeWidth="2" strokeDasharray="3 6" /><circle cx="100" cy="100" r="48" fill={c} /><circle cx="100" cy="100" r="48" fill="url(#pgloss)" /><g transform="translate(70 70) scale(2.5)" color="#fff"><Icon name={p.category === 'accessories' ? 'glove' : 'sprout'} size={24} style={{ overflow: 'visible' }} /></g><circle cx="150" cy="56" r="6" fill="#fff" /><circle cx="52" cy="142" r="4" fill={c} opacity=".5" /></g>
   } else if (p.category === 'fertilizers' && !isLiquid(p) && p.formulation !== 'Powder') {
     art = <g><path d="M52 62c0-8 96-8 96 0l6 98c0 8-108 8-108 0z" fill={c} /><path d="M52 62c10 8 86 8 96 0" fill="none" stroke="#fff" strokeOpacity=".4" strokeWidth="3" />{label(64, 84, 72)}</g>
   } else if (p.category === 'seeds') {

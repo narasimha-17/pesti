@@ -16,7 +16,7 @@ const VISIT_STATUSES = Object.keys(VISIT_STATUS_LABELS)
 const emptyForm = { name: '', category: categories[0]?.slug || '', brand: '', activeIngredient: '', crops: '', sku: '', pack: '', price: '', mrp: '', stock: '', image: '' }
 const MAX_IMAGE_MB = 2
 
-function ImageField({ value, onChange }) {
+export function ImageField({ value, onChange, label = 'Product image (optional)', hint = 'No image needed — a default illustration is used automatically if you skip this.' }) {
   const [err, setErr] = useState('')
   const pick = (e) => {
     const file = e.target.files?.[0]
@@ -28,7 +28,7 @@ function ImageField({ value, onChange }) {
     reader.readAsDataURL(file)
   }
   return (
-    <Field label="Product image (optional)">
+    <Field label={label}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         {value && <img src={value} alt="Preview" style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--line)', flex: 'none' }} />}
         <div style={{ flex: 1 }}>
@@ -37,7 +37,7 @@ function ImageField({ value, onChange }) {
         </div>
         {value && <button type="button" className="btn ghost sm" onClick={() => onChange('')}>Remove</button>}
       </div>
-      <small className="muted">No image needed — a default illustration is used automatically if you skip this.</small>
+      <small className="muted">{hint}</small>
     </Field>
   )
 }
@@ -89,12 +89,14 @@ function ProductForm({ onClose, onSaved }) {
   )
 }
 
-function StockCell({ p, v, onSaved }) {
+export function StockCell({ p, v, onSaved, update = api.adminUpdateStock }) {
+  const { toast } = useApp()
   const [editing, setEditing] = useState(false)
   const [val, setVal] = useState(v.stock)
   const mut = useMutation({
-    mutationFn: () => api.adminUpdateStock(p.slug, v.sku, Number(val)),
+    mutationFn: () => update(p.slug, v.sku, Number(val)),
     onSuccess: () => { setEditing(false); onSaved() },
+    onError: (e) => toast(e.message),
   })
   if (!editing) return (
     <span className={`badge ${v.stock < 25 ? 'warn' : ''}`} style={{ cursor: 'pointer' }} onClick={() => setEditing(true)} title="Click to update stock">{v.stock}</span>
@@ -178,7 +180,7 @@ function timeAgo(iso) {
   return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
-function SearchBar({ value, onChange, placeholder }) {
+export function SearchBar({ value, onChange, placeholder }) {
   return (
     <label className="adm-find">
       <Icon name="search" size={17} />
@@ -215,7 +217,7 @@ export default function Admin() {
   const saved = () => { refetch(); qc.invalidateQueries({ queryKey: ['products'] }) }
   const savedUsers = () => { refetchUsers(); refetchLogs() }
   const match = (...parts) => !q.trim() || parts.filter(Boolean).join(' ').toLowerCase().includes(q.trim().toLowerCase())
-  const fProducts = products.filter((p) => match(p.name, p.brand, p.category, p.slug))
+  const fProducts = products.filter((p) => match(p.name, p.brand, p.category, p.slug, p.storeName))
   const fStock = products.flatMap((p) => p.variants.map((v) => ({ p, v }))).filter(({ p, v }) => match(p.name, p.brand, v.sku, v.pack))
   const fCoupons = coupons.filter((c) => match(c.code, c.kind, c.active ? 'active' : 'disabled'))
   const fVisits = visits.filter((v) => match(v.name, v.phone, v.crop, v.address, v.note, v.status))
@@ -232,16 +234,16 @@ export default function Admin() {
           </div>
           <SearchBar value={q} onChange={setQ} placeholder="Search products, brands, categories…" />
           <div className="card pad table-wrap">
-            <table><thead><tr><th /><th>Name</th><th>Category</th><th>Brand</th><th>Variants</th><th>Stock</th><th /></tr></thead><tbody>
+            <table><thead><tr><th /><th>Name</th><th>Category</th><th>Brand</th><th>Sold by</th><th>Variants</th><th>Stock</th><th /></tr></thead><tbody>
               {fProducts.map((p) => (
                 <tr key={p.id}>
                   <td>{p.image ? <img src={p.image} alt="" style={{ width: 34, height: 34, objectFit: 'cover', borderRadius: 8 }} /> : <span className="ib" style={{ width: 34, height: 34 }}><Icon name="box" size={16} /></span>}</td>
-                  <td><b>{p.name}</b></td><td>{p.category}</td><td>{p.brand}</td><td>{p.variants.length}</td>
+                  <td><b>{p.name}</b></td><td>{p.category}</td><td>{p.brand}</td><td>{p.storeName ? <Link to={`/store/${p.store}`}>{p.storeName}</Link> : <span className="muted">KrishMitra</span>}{p.hidden && <span className="badge warn" style={{ marginLeft: 6 }}>Hidden</span>}</td><td>{p.variants.length}</td>
                   <td>{p.variants.reduce((s, v) => s + v.stock, 0)}</td>
                   <td><button className="btn ghost sm" onClick={() => { if (confirm(`Delete ${p.name}?`)) del.mutate(p.slug) }}><Icon name="trash" size={14} /></button></td>
                 </tr>
               ))}
-              {!fProducts.length && <tr><td colSpan={7} className="muted">No products match your search.</td></tr>}
+              {!fProducts.length && <tr><td colSpan={8} className="muted">No products match your search.</td></tr>}
             </tbody></table>
           </div>
         </>}

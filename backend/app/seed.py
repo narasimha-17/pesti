@@ -7,13 +7,17 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from .config import settings
-from .models import BuyerProfile, Coupon, MarketOffer, Order, ProduceListing, RentalBooking, RentalItem, User
+from .models import BuyerProfile, Coupon, MarketOffer, Order, ProduceListing, RentalBooking, RentalItem, SupplierStore, User
 from .security import hash_password
 
 DEMO_USERS = [
     dict(name="Ramesh Reddy", email="farmer@agrimart.demo", phone="9876543210", password="Farmer@123", role="customer"),
     dict(name="Lakshmi Devi", email="lakshmi@agrimart.demo", phone="9123456780", password="Farmer@123", role="customer"),
     dict(name="Store Admin", email="admin@agrimart.demo", phone="9000000000", password="Admin@123", role="admin"),
+    dict(name="Srinivas Rao", email="greenvalley@agrimart.demo", phone="9000011111", password="Supplier@123", role="supplier"),
+    dict(name="Farida Begum", email="deccan@agrimart.demo", phone="9000022222", password="Supplier@123", role="supplier"),
+    dict(name="Sri Lakshmi", email="nursery@agrimart.demo", phone="9000033333", password="Supplier@123", role="supplier"),
+    dict(name="Godavari Rao", email="equipment@agrimart.demo", phone="9000044444", password="Supplier@123", role="supplier"),
 ]
 
 
@@ -41,6 +45,54 @@ def seed(db: Session) -> None:
             Coupon(code="WELCOME100", kind="flat", value=100, min_order=999),
         ])
         db.commit()
+
+
+# Slugs match the "store" tags on the demo products in app/data/catalog.json. Demo stores are labelled as such
+# on their storefronts and are never marked verified.
+DEMO_STORES = [
+    dict(email="greenvalley@agrimart.demo", slug="green-valley-agro", name="Green Valley Agro", district="Guntur", state="Andhra Pradesh",
+         licence="AP/GNT/DEMO-1042", store_type="shop", tagline="Bio-inputs and crop nutrition for healthier fields", banner="/img/crops/paddy.jpg",
+         about="Bio-inputs, micronutrients and growth promoters for paddy, cotton and chilli growers."),
+    dict(email="deccan@agrimart.demo", slug="deccan-farm-tools", name="Deccan Farm Tools", district="Warangal", state="Telangana",
+         licence="", store_type="shop", tagline="Sprayers, safety kits and small farm machines", banner="/img/cats/sprayers.jpg",
+         about="Sprayers, safety kits and small farm machines, with help on spares and repairs."),
+    dict(email="nursery@agrimart.demo", slug="sri-lakshmi-nursery", name="Sri Lakshmi Nursery", district="East Godavari", state="Andhra Pradesh",
+         licence="", store_type="nursery", tagline="Fruit plants, seedlings and flowering plants", banner="/img/crops/fruits.jpg",
+         about="Grafted fruit plants, tray-raised vegetable seedlings, flowering and indoor plants. Bulk sapling orders welcome."),
+    dict(email="equipment@agrimart.demo", slug="godavari-equipment", name="Godavari Equipment", district="West Godavari", state="Andhra Pradesh",
+         licence="", store_type="equipment", tagline="Rent tractors, harvesters and rotavators by the day", banner="/img/cats/farm-equipment.jpg",
+         about="Day rentals of tractors, rotavators and harvesters, plus sprayers for sale."),
+]
+DEMO_RENTALS = [
+    ("godavari-tractor-45hp", "Tractor (45 HP)", "tractor", 2200, 4000, 3, "45 HP tractor for ploughing, puddling and haulage.", [["Power", "45 HP"], ["Fuel", "Diesel, not included"]]),
+    ("godavari-rotavator-7ft", "Rotavator (7 ft)", "tractor", 1000, 2000, 2, "PTO-driven rotavator for a fine seedbed.", [["Width", "7 ft"], ["Drive", "PTO"]]),
+    ("godavari-paddy-harvester", "Paddy Harvester", "tractor", 5000, 9000, 1, "Self-propelled harvester with operator.", [["Crop", "Paddy"], ["Operator", "Included"]]),
+]
+
+
+def seed_demo_stores(db: Session) -> None:
+    for d in DEMO_STORES:
+        d = dict(d)
+        email = d.pop("email")
+        u = db.query(User).filter_by(email=email).first()
+        if not u:
+            continue
+        s = db.query(SupplierStore).filter_by(user_id=u.id).first()
+        if s:
+            if s.demo is None and s.slug == d["slug"]:  # a demo store made before these fields existed: fill them once
+                s.demo, s.status, s.store_type, s.tagline, s.banner = True, "approved", d["store_type"], d["tagline"], d["banner"]
+            continue
+        if db.query(SupplierStore).filter_by(slug=d["slug"]).first():
+            continue
+        s = SupplierStore(user_id=u.id, phone=u.phone, demo=True, status="approved", **d)
+        db.add(s)
+        db.flush()
+        if s.store_type == "equipment":
+            for slug, name, icon, rate, deposit, units, desc, specs in DEMO_RENTALS:
+                if not db.query(RentalItem).filter_by(slug=slug).first():
+                    db.add(RentalItem(slug=slug, name=name, icon=icon, rate=rate, deposit=deposit, units=units, description=desc,
+                                      details=desc + " Demo listing.", specs=specs, images=["/img/cats/farm-equipment.jpg"], store_id=s.id))
+    db.commit()
 
 
 DEMO_CUSTOMERS = [("Suresh Babu", "9848012345"), ("Anitha Rao", "9440123456"), ("Venkat Naidu", "9701234567"),
@@ -93,7 +145,7 @@ def seed_demo_orders(db: Session) -> None:
 
 def seed_rentals(db: Session) -> None:
     """Equipment catalogue, loaded once from app/data/rentals.json (the admin edits it from then on)."""
-    if db.query(RentalItem).first():
+    if db.query(RentalItem).filter(RentalItem.store_id.is_(None)).first():
         return
     for r in json.loads((Path(__file__).parent / "data" / "rentals.json").read_text(encoding="utf-8")):
         db.add(RentalItem(slug=r["id"], name=r["name"], icon=r.get("icon", "tractor"), unit=r.get("unit", "day"), rate=r["rate"], deposit=r.get("deposit", 0),
@@ -106,7 +158,8 @@ def seed_demo_rentals(db: Session) -> None:
     """A handful of sample bookings (RNT-DEMO-*) so the admin Rentals page isn't empty."""
     if not settings.seed_demo_orders or db.query(RentalBooking).filter(RentalBooking.number.like("RNT-DEMO-%")).first():
         return
-    items, customers = db.query(RentalItem).all(), db.query(User).filter_by(role="customer").all()
+    items = db.query(RentalItem).filter(RentalItem.store_id.is_(None)).all()
+    customers = db.query(User).filter_by(role="customer").all()
     if not items or not customers:
         return
     rnd = random.Random(7)

@@ -54,7 +54,23 @@ def current_user(cred: HTTPAuthorizationCredentials | None = Depends(bearer), db
     return user
 
 
+def optional_user(cred: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)) -> User | None:
+    """For public pages that show a little extra to a signed-in visitor. A bad or expired token counts as signed out."""
+    if not cred:
+        return None
+    try:
+        return db.get(User, decode(cred.credentials, "access"))
+    except HTTPException:
+        return None
+
+
 def admin_user(user: User = Depends(current_user)) -> User:
     if user.role != "admin":
         raise HTTPException(403, "Admin only")
+    return user
+
+
+def supplier_user(user: User = Depends(current_user)) -> User:
+    if user.role != "supplier":
+        raise HTTPException(403, "Supplier account required")
     return user

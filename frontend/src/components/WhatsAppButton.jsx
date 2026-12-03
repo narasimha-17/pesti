@@ -1,5 +1,9 @@
-// Demo placeholder number — swap for the real business WhatsApp number when going live.
-export const WHATSAPP_NUMBER = '919000000000'
+import Icon from './Icon'
+
+// Demo placeholder — put the real business number here before going live. Calls and WhatsApp both use it.
+export const SUPPORT_PHONE = '9000000000'
+export const SUPPORT_TEL = `tel:+91${SUPPORT_PHONE}`
+export const WHATSAPP_NUMBER = `91${SUPPORT_PHONE}`
 export const WHATSAPP_MESSAGE = 'Hi Lakshmi Agency, I have a question about your products.'
 
 export function WhatsAppIcon({ size = 28 }) {
@@ -13,8 +17,13 @@ export function WhatsAppIcon({ size = 28 }) {
 export default function WhatsAppButton({ message = WHATSAPP_MESSAGE }) {
   const href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
   return (
-    <a className="wa-fab" href={href} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp (demo number)">
-      <WhatsAppIcon />
-    </a>
+    <>
+      <a className="call-fab" href={SUPPORT_TEL} aria-label={`Call support on +91 ${SUPPORT_PHONE} (demo number)`} title={`Call +91 ${SUPPORT_PHONE}`}>
+        <Icon name="phone" size={24} />
+      </a>
+      <a className="wa-fab" href={href} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp (demo number)">
+        <WhatsAppIcon />
+      </a>
+    </>
   )
 }
