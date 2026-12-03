@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
+from .ai import build_router as build_ai_router
 from .config import settings
 from .db import Base, SessionLocal, add_missing_columns, engine, get_db
 from .models import ActivityLog, BuyerProfile, Coupon, MarketOffer, Order, OrderFeedback, ProduceListing, RentalBooking, RentalItem, User, VisitRequest
@@ -296,6 +297,9 @@ from pathlib import Path
 
 CATALOG_PATH = Path(__file__).parent / "data" / "catalog.json"
 CATALOG = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+
+
+app.include_router(build_ai_router(CATALOG))
 
 
 def save_catalog():

@@ -33,7 +33,7 @@ export function calcTotals(items, cpn, express = false) {
   return { subtotal, discount: Math.round(discount), shipping, tax, total: Math.round(subtotal - discount + shipping), saved: Math.round(mrpTotal - subtotal + discount), count: items.reduce((s, l) => s + l.qty, 0) }
 }
 
-const slim = (product) => ({ id: product.id, slug: product.slug, name: product.name, brand: product.brand, category: product.category, formulation: product.formulation, regulated: product.regulated, variants: product.variants })
+const slim = (product) => ({ id: product.id, slug: product.slug, name: product.name, brand: product.brand, category: product.category, formulation: product.formulation, regulated: product.regulated, image: product.image, variants: product.variants })
 
 export function AppProvider({ children }) {
   const [user, setUser] = usePersisted('agm_user', null)

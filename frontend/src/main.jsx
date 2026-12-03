@@ -31,6 +31,9 @@ const Market = lazy(() => import('./pages/Market'))
 const Credits = lazy(() => import('./pages/Credits'))
 const Rentals = lazy(() => import('./pages/Rentals'))
 const RentalDetail = lazy(() => import('./pages/Rentals').then((m) => ({ default: m.RentalDetail })))
+const CropDoctor = lazy(() => import('./pages/CropDoctor'))
+const AskAI = lazy(() => import('./pages/AskAI'))
+const Nursery = lazy(() => import('./pages/Nursery'))
 const Learn = lazy(() => import('./pages/Learn'))
 const LearnArticle = lazy(() => import('./pages/Learn').then((m) => ({ default: m.LearnArticle })))
 
@@ -91,9 +94,12 @@ createRoot(document.getElementById('root')).render(
                 <Route path="checkout" element={<CustomerOnly><Checkout /></CustomerOnly>} />
                 <Route path="crops" element={<ShopByCrop />} />
                 <Route path="crop-assistant" element={<Protected><CropAssistant /></Protected>} />
+                <Route path="crop-doctor" element={<CropDoctor />} />
+                <Route path="ask-ai" element={<AskAI />} />
                 <Route path="learn" element={<Learn />} />
                 <Route path="learn/:slug" element={<LearnArticle />} />
                 <Route path="market" element={<CustomerOnly><Market /></CustomerOnly>} />
+                <Route path="nursery" element={<Nursery />} />
                 <Route path="rentals" element={<Rentals />} />
                 <Route path="rentals/:id" element={<RentalDetail />} />
                 <Route path="order/:number" element={<CustomerOnly><OrderConfirmed /></CustomerOnly>} />

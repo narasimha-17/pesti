@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { productHref } from '../data/nursery'
 import { Link, useNavigate } from 'react-router-dom'
 import { couponText, useApp } from '../lib/store'
 import { inr } from '../lib/api'
@@ -69,11 +70,11 @@ export default function Cart() {
             return (
               <article className={`ct-item ${on ? '' : 'off'}`} key={l.variant.id}>
                 <button className={`ct-check ${on ? 'on' : ''}`} onClick={() => toggleSel(l.variant.id)} aria-label={`${on ? 'Deselect' : 'Select'} ${l.product.name}`} aria-pressed={on}>{on && <Icon name="check" size={13} />}</button>
-                <Link to={`/product/${l.product.slug}`} className="ct-img"><ProductArt p={l.product} /></Link>
+                <Link to={productHref(l.product)} className="ct-img"><ProductArt p={l.product} /></Link>
                 <div className="ct-main">
                   <span className="ct-tag">{l.product.category.replace(/-/g, ' ')}</span>
                   <div className="ct-top">
-                    <Link to={`/product/${l.product.slug}`} className="ct-name">{l.product.name}</Link>
+                    <Link to={productHref(l.product)} className="ct-name">{l.product.name}</Link>
                     <span className="ct-price">{inr(l.variant.price * l.qty)}</span>
                   </div>
                   <div className="muted ct-sub">{l.product.brand}{l.qty > 1 && <> · {inr(l.variant.price)} each</>}{l.variant.mrp > l.variant.price && <> · <s>{inr(l.variant.mrp)}</s></>}</div>

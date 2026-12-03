@@ -6,11 +6,13 @@ import { Empty, Field, Modal, ProductCard, Skeletons } from '../components/ui'
 import Icon from '../components/Icon'
 import { crops, pests, stages } from '../data/mock'
 import { photo } from '../lib/photos'
+import { Link } from 'react-router-dom'
+import './ai.css'
 
 const KIND_ICON = { pest: 'bug', disease: 'mushroom', weed: 'weed', deficiency: 'flask' }
 const STEPS = ['Crop', 'Growth stage', 'Problem', 'Results']
 
-function VisitRequestForm({ crop, cropName, onClose }) {
+export function VisitRequestForm({ crop, cropName, onClose }) {
   const { user, toast } = useApp()
   const [f, setF] = useState({ name: user?.name || '', phone: '', address: '', note: '' })
   const [err, setErr] = useState('')
@@ -67,6 +69,12 @@ export default function CropAssistant() {
 
       <div className="container ch-body">
         <div className="ch-note"><Icon name="info" size={20} /><div><b>Educational guide only.</b> This is not a diagnosis or prescription. Confirm the problem with your local agriculture officer or a licensed dealer.</div></div>
+
+        <div className="ai-promo">
+          <span><Icon name="sparkle" size={22} /></span>
+          <div><b>Have a photo of the problem?</b><small>The AI Crop Doctor looks at it and explains what is wrong and what to do.</small></div>
+          <Link to="/crop-doctor">Diagnose from a photo</Link><Link className="alt" to="/ask-ai">Ask in your language</Link>
+        </div>
 
         <div className="card pad" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><Icon name="pin" size={20} /><span>Want someone to see the crop in person? Request a farm visit from our admin.</span></div>

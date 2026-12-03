@@ -48,6 +48,10 @@ export const api = {
   adminCreateCoupon: (body) => call('/admin/coupons', body),
   adminUpdateCoupon: (id, body) => call(`/admin/coupons/${id}`, body, 'PATCH'),
   adminDeleteCoupon: (id) => call(`/admin/coupons/${id}`, undefined, 'DELETE'),
+  // AI features (Claude via the backend). Status tells the UI whether the AI key is configured.
+  aiStatus: () => call('/ai/status').catch(() => ({ enabled: false })),
+  aiChat: (body) => call('/ai/chat', body),
+  aiDiagnose: (form) => callForm('/ai/diagnose', form),
   visitRequest: (body) => call('/visit-requests', body),
   myVisitRequests: () => call('/visit-requests'),
   adminVisitRequests: () => call('/admin/visit-requests'),
@@ -117,5 +121,17 @@ export async function call(path, body, method) {
   // A successful reply that is not JSON (e.g. a host serving index.html for /api) is an error, not data;
   // only an empty 204 is fine. Throwing lets remote() fall back to the bundled sample data.
   if (!isJson && r.status !== 204) throw new Error('The server sent an unexpected response.')
+  return data
+}
+
+// Multipart upload (photos). Same error handling as call(), but the browser sets the Content-Type boundary.
+export async function callForm(path, form) {
+  const token = localStorage.getItem('agm_token')
+  let r
+  try {
+    r = await fetch(`${import.meta.env.VITE_API_URL || ''}/api${path}`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form })
+  } catch { throw new Error('Cannot reach the server. Is the backend running on port 8000?') }
+  const data = (r.headers.get('content-type') || '').includes('json') ? await r.json().catch(() => ({})) : {}
+  if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : data.detail?.[0]?.msg || 'Something went wrong')
   return data
 }

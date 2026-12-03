@@ -46,6 +46,7 @@ An agri-inputs e-commerce web app for Indian farmers. It sells fertilizers, pest
 
 ### Farmer tools
 - **Crop Health Assistant:** a step-by-step flow (crop → growth stage → problem) that returns information on the pest, disease, weed or deficiency, plus candidate products. It is educational, not a prescription.
+- **AI Crop Doctor and AI assistant (Claude):** upload up to 3 photos of a sick plant (plus crop and symptoms, by text or voice) at `/crop-doctor`, or chat at `/ask-ai` and from the floating button. Answers come in the farmer's language (English, Hindi, Telugu, Tamil, Kannada), recommend only products that exist in the catalogue, favour low-chemical steps, never invent doses, and suggest a farm visit when unsure. To switch it on, put `ANTHROPIC_API_KEY=...` in `backend/.env` and restart the backend. Optional: `ANTHROPIC_MODEL` (default `claude-opus-5-5`; `claude-sonnet-5-5` is cheaper) and `AI_REQUESTS_PER_HOUR` (per-user limit, default 40; a photo check counts as 3). Without a key the app still works in a basic keyword-matching mode and photo diagnosis is disabled.
 - **Farm visit requests:** a farmer can ask an agronomist to visit their field. Admins track each request as `new → contacted → scheduled → done`.
 - **Equipment rentals:** tractors and other implements priced per day, with a deposit, specs and a booking flow.
 - **Learn:** short articles.

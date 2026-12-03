@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { productHref } from '../data/nursery'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { calcTotals, couponText, EXPRESS_FEE, useApp } from '../lib/store'
@@ -252,9 +253,9 @@ export default function Checkout() {
             <>
               {items.map((l) => (
                 <div className="line" key={l.variant.id}>
-                  <Link to={`/product/${l.product.slug}`} className="pimg"><ProductArt p={l.product} /></Link>
+                  <Link to={productHref(l.product)} className="pimg"><ProductArt p={l.product} /></Link>
                   <div style={{ flex: 1, minWidth: 160 }}>
-                    <Link to={`/product/${l.product.slug}`}><b>{l.product.name}</b></Link>
+                    <Link to={productHref(l.product)}><b>{l.product.name}</b></Link>
                     <div className="muted" style={{ fontSize: '.85rem' }}>{l.product.brand} · {l.variant.pack}</div>
                     <div><span className="price" style={{ fontSize: '1.1rem' }}>{inr(l.variant.price)}</span>{l.variant.mrp > l.variant.price && <span className="mrp"> {inr(l.variant.mrp)}</span>}</div>
                     {etaDays && <div className="ck-eta">Delivery by {dateIn(etaDays)}</div>}
